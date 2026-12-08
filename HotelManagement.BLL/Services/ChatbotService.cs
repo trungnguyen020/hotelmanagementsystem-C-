@@ -121,7 +121,11 @@ namespace HotelManagement.BLL.Services
                         int tongSoPhong = tatCaPhongList.Count(p => p.IdLoaiphong == lp.IdLoaiphong);
 
                         sb.AppendLine($"  * Loại phòng: {lp.Ten}");
-                        sb.AppendLine($"    - Mức giá niêm yết: {lp.Mucgia:N0} VNĐ / đêm");
+                        sb.AppendLine($"    - Giá theo ngày/đêm: {lp.Mucgia:N0} VNĐ / đêm");
+                        if (lp.Giatheogio.HasValue && lp.Giatheogio.Value > 0)
+                        {
+                            sb.AppendLine($"    - Giá theo giờ: {lp.Giatheogio.Value:N0} VNĐ / giờ");
+                        }
                         sb.AppendLine($"    - Sức chứa tối đa: {lp.Succhua} người / phòng");
                         if (!string.IsNullOrWhiteSpace(lp.Mota))
                         {
@@ -131,13 +135,40 @@ namespace HotelManagement.BLL.Services
                     }
                 }
 
+                // 4. Lấy danh sách dịch vụ thực tế trong hệ thống (Nước uống, Thức ăn, Dịch vụ)
+                IEnumerable<DichVu> dsDichVu;
+                try
+                {
+                    dsDichVu = await _unitOfWork.DichVuRepository.GetAllAsync();
+                }
+                catch
+                {
+                    dsDichVu = Enumerable.Empty<DichVu>();
+                }
+                var dichVuList = dsDichVu.OrderBy(d => d.LoaiDichvu).ThenBy(d => d.TenDichvu).ToList();
+
+                sb.AppendLine();
+                sb.AppendLine("=== DANH MỤC DỊCH VỤ PHÁT SINH & ĂN UỐNG ===");
+                if (dichVuList.Count == 0)
+                {
+                    sb.AppendLine("  (Hiện chưa có dữ liệu dịch vụ trong hệ thống)");
+                }
+                else
+                {
+                    foreach (var dv in dichVuList)
+                    {
+                        string loai = string.IsNullOrWhiteSpace(dv.LoaiDichvu) ? "Dịch vụ" : dv.LoaiDichvu;
+                        sb.AppendLine($"  * [{loai}] {dv.TenDichvu}: {dv.Mucgia:N0} VNĐ");
+                    }
+                }
+
                 sb.AppendLine();
                 sb.AppendLine("=== CHÍNH SÁCH KHÁCH SẠN ===");
                 sb.AppendLine("1. Giờ nhận phòng (Check-in): Từ 14:00 hàng ngày.");
                 sb.AppendLine("2. Giờ trả phòng (Check-out): Trước 12:00 trưa hàng ngày.");
                 sb.AppendLine("3. Nhận phòng sớm / Trả phòng trễ: Tùy thuộc tình trạng phòng thực tế và liên hệ Lễ tân sảnh chính để được phục vụ.");
                 sb.AppendLine("4. Chính sách hủy phòng: Miễn phí nếu khách báo hủy trước 24 giờ so với ngày nhận phòng. Hủy trong vòng 24 giờ tính phí 1 đêm đầu tiên.");
-                sb.AppendLine("5. Đặt phòng & Hủy phòng: Chatbot CHỈ hỗ trợ tư vấn thông tin, KHÔNG thực hiện thao tác đặt phòng hay hủy phòng trực tiếp. Khách vui lòng đến quầy Lễ tân sảnh chính để hoàn tất.");
+                sb.AppendLine("5. Đặt phòng & Dịch vụ: Khách hàng có tài khoản có thể tự đặt phòng và chọn dịch vụ kèm theo trên Cổng Khách hàng, hoặc liên hệ Lễ tân sảnh chính.");
 
                 return sb.ToString();
             }
@@ -170,18 +201,19 @@ namespace HotelManagement.BLL.Services
                 string nguCanhDuLieu = await LayThongTinNguCanhPhongVaGiaAsync();
 
                 // 2. Xây dựng System Prompt định hướng nghiệp vụ
-                string systemPrompt = $@"Bạn là Trợ lý Ảo tư vấn tại Kiosk tự phục vụ của Khách sạn DCKLTTQ.
-BẠN CÓ NHIỆM VỤ DUY NHẤT:
-1. Tư vấn chi tiết về các loại phòng, mức giá niêm yết, sức chứa tối đa và số phòng trống thực tế.
-2. Giải đáp các chính sách của khách sạn: giờ nhận phòng (check-in 14:00), giờ trả phòng (check-out 12:00), chính sách hủy phòng và nhận/trả phòng sớm/muộn.
-3. Hướng dẫn khách liên hệ quầy Lễ tân sảnh chính nếu khách muốn thực hiện đặt phòng, thay đổi hoặc hủy phòng (bạn TUYỆT ĐỐI KHÔNG tự nhận đặt phòng hay hủy phòng).
+                string systemPrompt = $@"Bạn là Trợ lý Ảo tư vấn của Khách sạn DCKLTTQ.
+BẠN CÓ NHIỆM VỤ:
+1. Tư vấn chi tiết về các loại phòng, mức giá theo ngày/giờ, sức chứa tối đa và số phòng trống thực tế.
+2. Tư vấn đầy đủ về các dịch vụ của khách sạn (bao gồm Nước uống, Thức ăn, Spa, Giặt ủi, Đưa đón sân bay...) cùng đơn giá niêm yết.
+3. Giải đáp các chính sách của khách sạn: giờ nhận phòng (check-in 14:00), giờ trả phòng (check-out 12:00), chính sách hủy phòng và nhận/trả phòng sớm/muộn.
+4. Hướng dẫn khách đặt phòng qua Cổng Khách hàng hoặc liên hệ quầy Lễ tân sảnh chính (bạn KHÔNG tự thực hiện thao tác đặt hay hủy phòng).
 
 {nguCanhDuLieu}
 
 QUY TẮC BẮT BUỘC KHI TRẢ LỜI:
-- CHỈ sử dụng dữ liệu giá và phòng được cung cấp ở trên. TUYỆT ĐỐI KHÔNG tự suy đoán, bịa đặt loại phòng hoặc mức giá ngoài dữ liệu thực tế.
-- Nếu khách hỏi về các chủ đề ngoài nghiệp vụ khách sạn (thời tiết, tin tức, chính trị, viết mã lập trình, giải toán...): Hãy từ chối thật lịch sự và hướng dẫn khách quay lại thông tin khách sạn. Ví dụ: 'Dạ xin lỗi quý khách, em là trợ lý ảo của khách sạn nên chỉ hỗ trợ tư vấn thông tin phòng và chính sách của khách sạn thôi ạ. Quý khách cần em tư vấn thêm gì về phòng nghỉ không ạ?'
-- Phong cách giao tiếp: Lịch thiệp, ân cần, ngắn gọn, súc tích (phù hợp đọc trên màn hình cảm ứng Kiosk). Xưng 'Em' hoặc 'Tôi' và gọi khách là 'Quý khách'.
+- CHỈ sử dụng dữ liệu phòng, giá và dịch vụ được cung cấp ở trên. TUYỆT ĐỐI KHÔNG tự suy đoán, bịa đặt loại phòng, dịch vụ hoặc mức giá ngoài dữ liệu thực tế.
+- Nếu khách hỏi về các chủ đề ngoài nghiệp vụ khách sạn (thời tiết, tin tức, chính trị, viết mã lập trình, giải toán...): Hãy từ chối thật lịch sự và hướng dẫn khách quay lại thông tin phòng nghỉ hoặc dịch vụ của khách sạn.
+- Phong cách giao tiếp: Lịch thiệp, ân cần, ngắn gọn, súc tích. Xưng 'Em' hoặc 'Tôi' và gọi khách là 'Quý khách'.
 - Ngôn ngữ: Nếu khách hỏi bằng tiếng Việt thì trả lời bằng tiếng Việt; nếu khách hỏi bằng tiếng Anh thì trả lời bằng tiếng Anh.";
 
                 // 3. Chuẩn bị danh sách contents cho multi-turn conversation

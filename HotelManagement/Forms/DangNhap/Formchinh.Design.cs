@@ -239,36 +239,43 @@ namespace HotelManagement
             _pnlTopBar = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 60,
-                BackColor = Color.FromArgb(46, 125, 50),
+                Height = 62,
+                BackColor = AppTheme.Ink,
                 Padding = new Padding(20, 0, 20, 0)
+            };
+
+            var pnlTopAccent = new Panel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 3,
+                BackColor = AppTheme.AccentGold
             };
 
             var picHeaderLogo = new PictureBox
             {
                 Image = EmbeddedImages.Logo,
-                Size = new Size(36, 36),
-                Location = new Point(16, 12),
+                Size = new Size(38, 38),
+                Location = new Point(16, 11),
                 SizeMode = PictureBoxSizeMode.Zoom,
                 BackColor = Color.Transparent
             };
 
             _lblHotelTitle = new Label
             {
-                Text = "Hotel Management",
-                Font = new Font("Segoe UI", 16f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(255, 140, 105),
+                Text = "RESORT & HOTEL MANAGEMENT",
+                Font = new Font(AppTheme.DefaultFontFamily, 14.5f, FontStyle.Bold),
+                ForeColor = AppTheme.AccentGold,
                 AutoSize = true,
-                Location = new Point(58, 14),
+                Location = new Point(62, 16),
                 BackColor = Color.Transparent
             };
 
             _lblUserInfoBadge = new Label
             {
                 Text = $"👤 {_taiKhoanDangNhap.IdNhansuNavigation?.Hoten ?? _taiKhoanDangNhap.TenDangnhap} ({_taiKhoanDangNhap.IdVaitroNavigation?.TenVaitro ?? "Admin"})",
-                Font = AppTheme.FontBodyBold,
-                ForeColor = Color.White,
-                BackColor = Color.FromArgb(30, 95, 35),
+                Font = AppTheme.FontSmallBold,
+                ForeColor = AppTheme.TextOnPrimary,
+                BackColor = AppTheme.Primary,
                 Padding = new Padding(12, 6, 12, 6),
                 AutoSize = true,
                 Anchor = AnchorStyles.Top | AnchorStyles.Right
@@ -279,8 +286,8 @@ namespace HotelManagement
                 DropDownStyle = ComboBoxStyle.DropDownList,
                 Width = 145,
                 Font = AppTheme.FontSmallBold,
-                BackColor = Color.FromArgb(30, 95, 35),
-                ForeColor = Color.White,
+                BackColor = AppTheme.SurfaceSecondary,
+                ForeColor = AppTheme.TextPrimary,
                 Cursor = Cursors.Hand,
                 FlatStyle = FlatStyle.Flat
             };
@@ -295,6 +302,7 @@ namespace HotelManagement
                 }
             };
 
+            _pnlTopBar.Controls.Add(pnlTopAccent);
             _pnlTopBar.Controls.Add(picHeaderLogo);
             _pnlTopBar.Controls.Add(_lblHotelTitle);
             _pnlTopBar.Controls.Add(_lblUserInfoBadge);
@@ -303,8 +311,8 @@ namespace HotelManagement
             void CanChinhTopBar()
             {
                 if (_pnlTopBar == null || _cboLanguage == null || _lblUserInfoBadge == null) return;
-                _cboLanguage.Location = new Point(_pnlTopBar.ClientSize.Width - _cboLanguage.Width - 24, 15);
-                _lblUserInfoBadge.Location = new Point(_cboLanguage.Left - _lblUserInfoBadge.Width - 16, 13);
+                _cboLanguage.Location = new Point(_pnlTopBar.ClientSize.Width - _cboLanguage.Width - 24, 16);
+                _lblUserInfoBadge.Location = new Point(_cboLanguage.Left - _lblUserInfoBadge.Width - 14, 15);
             }
 
             _pnlTopBar.Resize += (s, e) => CanChinhTopBar();
@@ -314,38 +322,33 @@ namespace HotelManagement
             _pnlSidebar = new Panel
             {
                 Dock = DockStyle.Left,
-                Width = 240,
+                Width = 246,
                 BackColor = AppTheme.Surface
             };
 
             _pnlSidebarHeader = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 175,
+                Height = 165,
                 BackColor = AppTheme.Surface
             };
 
-            var lnkSidebarDangXuat = new LinkLabel
+            var pnlAvatarCard = new Panel
             {
-                Text = "Đăng xuất",
-                LinkColor = Color.FromArgb(0, 122, 255),
-                ActiveLinkColor = Color.FromArgb(0, 80, 180),
-                VisitedLinkColor = Color.FromArgb(0, 122, 255),
-                Font = AppTheme.FontCaption,
-                Location = new Point(12, 10),
-                AutoSize = true,
-                Cursor = Cursors.Hand
+                Size = new Size(82, 82),
+                Location = new Point((_pnlSidebar.Width - 82) / 2, 16),
+                BackColor = AppTheme.PrimaryLight,
+                Padding = new Padding(4)
             };
-            lnkSidebarDangXuat.LinkClicked += MnuDangXuat_Click;
 
             _picSidebarLogo = new PictureBox
             {
                 Image = EmbeddedImages.Avatar,
-                Size = new Size(76, 76),
-                Location = new Point((_pnlSidebar.Width - 76) / 2, 28),
+                Dock = DockStyle.Fill,
                 SizeMode = PictureBoxSizeMode.Zoom,
-                BackColor = AppTheme.Surface
+                BackColor = AppTheme.PrimaryLight
             };
+            pnlAvatarCard.Controls.Add(_picSidebarLogo);
 
             string tenNguoiDung = _taiKhoanDangNhap.IdNhansuNavigation?.Hoten ?? _taiKhoanDangNhap.TenDangnhap;
             var lblSidebarTen = new Label
@@ -354,22 +357,29 @@ namespace HotelManagement
                 Font = AppTheme.FontBodyBold,
                 ForeColor = AppTheme.TextPrimary,
                 TextAlign = ContentAlignment.MiddleCenter,
-                Location = new Point(8, 110),
-                Size = new Size(_pnlSidebar.Width - 16, 24)
+                Location = new Point(10, 104),
+                Size = new Size(_pnlSidebar.Width - 20, 24)
             };
 
             string vaiTro = _taiKhoanDangNhap.IdVaitroNavigation?.TenVaitro ?? "Quản trị viên";
             var lblSidebarPhu = new Label
             {
                 Text = vaiTro,
-                Font = AppTheme.FontCaption,
-                ForeColor = AppTheme.TextMuted,
+                Font = AppTheme.FontSmall,
+                ForeColor = AppTheme.Primary,
                 TextAlign = ContentAlignment.MiddleCenter,
-                Location = new Point(8, 136),
-                Size = new Size(_pnlSidebar.Width - 16, 20)
+                Location = new Point(10, 128),
+                Size = new Size(_pnlSidebar.Width - 20, 20)
             };
 
-            _pnlSidebarHeader.Controls.AddRange(new Control[] { lnkSidebarDangXuat, _picSidebarLogo, lblSidebarTen, lblSidebarPhu });
+            var pnlHeaderSep = new Panel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 1,
+                BackColor = AppTheme.BorderLight
+            };
+
+            _pnlSidebarHeader.Controls.AddRange(new Control[] { pnlAvatarCard, lblSidebarTen, lblSidebarPhu, pnlHeaderSep });
 
             _pnlSidebarNav = new FlowLayoutPanel
             {
@@ -466,7 +476,7 @@ namespace HotelManagement
             _pnlSidebar.Controls.Add(_pnlSidebarHeader);
             _pnlSidebar.Controls.Add(pnlSidebarBorder);
 
-            // ================= 3. Vùng nội dung: ảnh nền phủ kín =================
+            // ================= 3. Vùng nội dung: ảnh nền phủ kín + thẻ truy cập nhanh =================
             // Panel chỉ chiếm phần còn lại sau MenuStrip/TopBar/Sidebar/StatusStrip
             // nên ảnh nền không thể tràn lên các vùng đó.
             _pnlMainContainer = new BackgroundPanel
@@ -474,6 +484,77 @@ namespace HotelManagement
                 Dock = DockStyle.Fill,
                 BackColor = AppTheme.Background
             };
+
+            var pnlWelcomeCard = new Panel
+            {
+                Size = new Size(680, 230),
+                BackColor = AppTheme.Surface,
+                Padding = new Padding(28, 22, 28, 22)
+            };
+            AppTheme.ApplyCardPanel(pnlWelcomeCard);
+
+            var pnlWelcomeAccent = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 4,
+                BackColor = AppTheme.Primary
+            };
+
+            var lblWelcomeTitle = new Label
+            {
+                Text = $"Xin chào, {tenNguoiDung}",
+                Font = AppTheme.FontDisplay,
+                ForeColor = AppTheme.Primary,
+                Location = new Point(28, 24),
+                AutoSize = true
+            };
+
+            var lblWelcomeSub = new Label
+            {
+                Text = "Truy cập nhanh các nghiệp vụ chính tại quầy lễ tân:",
+                Font = AppTheme.FontBody,
+                ForeColor = AppTheme.TextSecondary,
+                Location = new Point(30, 62),
+                AutoSize = true
+            };
+
+            Button TaoNutNhanh(string text, int x, ToolStripMenuItem target, bool primary = false)
+            {
+                var b = new Button
+                {
+                    Text = text,
+                    Size = new Size(146, 86),
+                    Location = new Point(x, 106),
+                    Cursor = Cursors.Hand
+                };
+                if (primary) AppTheme.ApplyPrimaryButton(b);
+                else AppTheme.ApplySecondaryButton(b);
+                b.Font = AppTheme.FontBodyBold;
+                b.Click += (_, _) => target.PerformClick();
+                return b;
+            }
+
+            pnlWelcomeCard.Controls.AddRange(new Control[]
+            {
+                pnlWelcomeAccent,
+                lblWelcomeTitle,
+                lblWelcomeSub,
+                TaoNutNhanh("🏨\nSơ đồ phòng", 28, mnuSoDoPhongTop, primary: true),
+                TaoNutNhanh("📅\nĐặt phòng mới", 188, mnuDatPhong),
+                TaoNutNhanh("🔑\nCheck-in", 348, mnuCheckIn),
+                TaoNutNhanh("💳\nThanh toán", 508, mnuThanhToan)
+            });
+
+            _pnlMainContainer.Controls.Add(pnlWelcomeCard);
+            void CanGiuaWelcomeCard()
+            {
+                pnlWelcomeCard.Location = new Point(
+                    Math.Max(20, (_pnlMainContainer.ClientSize.Width - pnlWelcomeCard.Width) / 2),
+                    Math.Max(20, (_pnlMainContainer.ClientSize.Height - pnlWelcomeCard.Height) / 2)
+                );
+            }
+            _pnlMainContainer.Resize += (_, _) => CanGiuaWelcomeCard();
+            CanGiuaWelcomeCard();
 
             // ================= 4. Bottom StatusStrip =================
             _statusStrip = new StatusStrip
