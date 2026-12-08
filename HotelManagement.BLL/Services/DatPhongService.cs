@@ -69,7 +69,7 @@ namespace HotelManagement.BLL.Services
 
             try
             {
-                await _unitOfWork.BeginTransactionAsync();
+                await _unitOfWork.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
 
                 // Kiểm tra lại lần cuối xem phòng còn trống không (tránh race condition)
                 foreach (var idPhong in danhSachIdPhong)
@@ -423,7 +423,7 @@ namespace HotelManagement.BLL.Services
 
             try
             {
-                await _unitOfWork.BeginTransactionAsync();
+                await _unitOfWork.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
 
                 // Cập nhật trạng thái đặt phòng và ngày nhận thực tế
                 datPhong.Trangthai = "Đã check-in";
@@ -478,7 +478,7 @@ namespace HotelManagement.BLL.Services
 
             try
             {
-                await _unitOfWork.BeginTransactionAsync();
+                await _unitOfWork.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
 
                 // Cập nhật trạng thái đặt phòng sang 'Đã hủy'
                 datPhong.Trangthai = "Đã hủy";
@@ -603,7 +603,7 @@ namespace HotelManagement.BLL.Services
 
             try
             {
-                await _unitOfWork.BeginTransactionAsync();
+                await _unitOfWork.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
 
                 // 1. Cập nhật trạng thái booking và ngày trả thực tế
                 datPhong.Trangthai = "Đã check-out";

@@ -6,6 +6,10 @@
 # dotenv files
 .env
 
+# Báo cáo Word và thư mục tài liệu Use Case
+*.docx
+TaiLieu_UseCase/
+
 # User-specific files
 *.rsuser
 *.suo

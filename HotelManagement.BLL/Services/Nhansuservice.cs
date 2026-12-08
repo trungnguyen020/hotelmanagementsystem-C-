@@ -230,6 +230,12 @@ namespace HotelManagement.BLL.Services
             if (string.IsNullOrWhiteSpace(dto.Sdt))
                 return (false, "Số điện thoại không được để trống.");
 
+            if (!Regex.IsMatch(dto.Sdt.Trim(), @"^0\d{9,10}$"))
+                return (false, "Số điện thoại phải bắt đầu bằng số 0 và gồm 10 hoặc 11 chữ số.");
+
+            if (dto.NgaySinh > DateOnly.FromDateTime(DateTime.Today.AddYears(-18)))
+                return (false, "Nhân sự phải đủ 18 tuổi trở lên.");
+
             // CCCD unique
             var all = await _unitOfWork.NhanSuRepository.GetAllAsync();
             bool trungCccd = all.Any(ns =>

@@ -18,5 +18,10 @@ namespace HotelManagement.BLL.DTOs
         public string? TenTaiKhoan { get; set; }
         public string? TrangThaiTaiKhoan { get; set; }
         public int SoLanSaiMatKhau { get; set; }
+
+        // Thông tin tạo tài khoản khi thêm mới khách hàng
+        public bool TaoTaiKhoan { get; set; } = true;
+        public string? TenDangNhapMoi { get; set; }
+        public string? MatKhauMoi { get; set; }
     }
 }

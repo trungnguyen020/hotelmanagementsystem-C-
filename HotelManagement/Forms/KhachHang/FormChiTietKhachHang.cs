@@ -17,6 +17,11 @@ namespace HotelManagement.Forms
         private ComboBox _cboGioiTinh = null!;
         private DateTimePicker _dtpNgaySinh = null!;
         private CheckBox _chkCoNgaySinh = null!;
+        private CheckBox? _chkTaoTaiKhoan;
+        private Label? _lblTenDangNhap;
+        private TextBox? _txtTenDangNhap;
+        private Label? _lblMatKhau;
+        private TextBox? _txtMatKhau;
 
         private Button _btnLuu = null!;
         private Button _btnHuy = null!;
@@ -32,7 +37,7 @@ namespace HotelManagement.Forms
         {
             Text = _dtoGoc == null ? "Thêm mới khách hàng" : "Cập nhật khách hàng";
             Width = 560;
-            Height = 440;
+            Height = _dtoGoc == null ? 560 : 440;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
@@ -72,7 +77,7 @@ namespace HotelManagement.Forms
             AppTheme.ApplyTextBox(_txtCccd);
 
             y += spacing;
-            var lblEmail = new Label { Text = "Email:", Location = new Point(lblX, y + 4), AutoSize = true };
+            var lblEmail = new Label { Text = "Email (*):", Location = new Point(lblX, y + 4), AutoSize = true };
             AppTheme.ApplyLabel(lblEmail);
             _txtEmail = new TextBox { Location = new Point(inputX, y), Width = inputW };
             AppTheme.ApplyTextBox(_txtEmail);
@@ -106,7 +111,54 @@ namespace HotelManagement.Forms
 
             _chkCoNgaySinh.CheckedChanged += (_, _) => _dtpNgaySinh.Enabled = _chkCoNgaySinh.Checked;
 
-            y += 65;
+            if (_dtoGoc == null)
+            {
+                y += spacing;
+                _chkTaoTaiKhoan = new CheckBox
+                {
+                    Text = "Tạo tài khoản đăng nhập cho khách hàng",
+                    Location = new Point(inputX, y),
+                    AutoSize = true,
+                    Checked = true
+                };
+                AppTheme.ApplyCheckBox(_chkTaoTaiKhoan);
+
+                y += 35;
+                _lblTenDangNhap = new Label { Text = "Tên đăng nhập:", Location = new Point(lblX, y + 4), AutoSize = true };
+                AppTheme.ApplyLabel(_lblTenDangNhap);
+                _txtTenDangNhap = new TextBox
+                {
+                    Location = new Point(inputX, y),
+                    Width = inputW,
+                    PlaceholderText = "Để trống sẽ tự lấy theo Số điện thoại"
+                };
+                AppTheme.ApplyTextBox(_txtTenDangNhap);
+
+                y += 38;
+                _lblMatKhau = new Label { Text = "Mật khẩu (*):", Location = new Point(lblX, y + 4), AutoSize = true };
+                AppTheme.ApplyLabel(_lblMatKhau);
+                _txtMatKhau = new TextBox
+                {
+                    Location = new Point(inputX, y),
+                    Width = inputW,
+                    Text = "123456",
+                    UseSystemPasswordChar = true
+                };
+                AppTheme.ApplyTextBox(_txtMatKhau);
+
+                _chkTaoTaiKhoan.CheckedChanged += (_, _) =>
+                {
+                    bool bat = _chkTaoTaiKhoan.Checked;
+                    _lblTenDangNhap.Visible = bat;
+                    _txtTenDangNhap.Visible = bat;
+                    _lblMatKhau.Visible = bat;
+                    _txtMatKhau.Visible = bat;
+                };
+
+                Controls.AddRange(new Control[] { _chkTaoTaiKhoan, _lblTenDangNhap, _txtTenDangNhap, _lblMatKhau, _txtMatKhau });
+            }
+
+            y += 55;
             _btnLuu = new Button { Text = "💾 Lưu", Location = new Point(inputX + 60, y), Width = 110, Height = 36 };
             _btnHuy = new Button { Text = "✕ Hủy", Location = new Point(inputX + 180, y), Width = 110, Height = 36 };
 
@@ -183,6 +235,26 @@ namespace HotelManagement.Forms
                 return;
             }
 
+            string email = _txtEmail.Text.Trim();
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                MessageBox.Show("Vui lòng nhập địa chỉ Email.", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _txtEmail.Focus();
+                return;
+            }
+
+            bool taoTk = _dtoGoc == null && (_chkTaoTaiKhoan?.Checked ?? false);
+            if (taoTk)
+            {
+                string mk = _txtMatKhau?.Text ?? "";
+                if (mk.Length < 6)
+                {
+                    MessageBox.Show("Mật khẩu tài khoản phải có ít nhất 6 ký tự.", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    _txtMatKhau?.Focus();
+                    return;
+                }
+            }
+
             DateOnly? ngaySinh = _chkCoNgaySinh.Checked
                 ? DateOnly.FromDateTime(_dtpNgaySinh.Value)
                 : null;
@@ -193,12 +265,15 @@ namespace HotelManagement.Forms
                 Ten = ten,
                 Sdt = sdt,
                 Cccd = cccd,
-                Email = _txtEmail.Text.Trim(),
+                Email = email,
                 GioiTinh = _cboGioiTinh.SelectedItem?.ToString(),
                 NgaySinh = ngaySinh,
                 TenTaiKhoan = _dtoGoc?.TenTaiKhoan,
                 TrangThaiTaiKhoan = _dtoGoc?.TrangThaiTaiKhoan,
-                SoLanSaiMatKhau = _dtoGoc?.SoLanSaiMatKhau ?? 0
+                SoLanSaiMatKhau = _dtoGoc?.SoLanSaiMatKhau ?? 0,
+                TaoTaiKhoan = taoTk,
+                TenDangNhapMoi = _txtTenDangNhap?.Text.Trim(),
+                MatKhauMoi = _txtMatKhau?.Text
             };
 
             DialogResult = DialogResult.OK;

@@ -107,6 +107,9 @@ namespace HotelManagement.BLL.Services
             if (dto.Gia <= 0)
                 throw new InvalidOperationException("Giá phòng phải lớn hơn 0.");
 
+            if (dto.GiaTheoGio < 0)
+                throw new InvalidOperationException("Giá theo giờ không được là số âm.");
+
             if (dto.SucChua <= 0)
                 throw new InvalidOperationException("Sức chứa phải lớn hơn 0.");
 

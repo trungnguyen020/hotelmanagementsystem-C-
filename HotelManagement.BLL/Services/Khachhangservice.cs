@@ -60,19 +60,79 @@ namespace HotelManagement.BLL.Services
             if (!isValid)
                 return (false, message);
 
-            var entity = new KhachHang
-            {
-                Ten = dto.Ten.Trim(),
-                Cccd = dto.Cccd.Trim(),
-                Email = dto.Email.Trim(),
-                Sdt = dto.Sdt.Trim(),
-                Gioitinh = dto.GioiTinh?.Trim(),
-                Ngaysinh = dto.NgaySinh
-            };
+            string? tenDangNhap = null;
+            string? matKhau = null;
 
-            await _unitOfWork.KhachHangRepository.AddAsync(entity);
-            await _unitOfWork.SaveChangesAsync();
-            return (true, "Thêm khách hàng thành công.");
+            if (dto.TaoTaiKhoan)
+            {
+                tenDangNhap = string.IsNullOrWhiteSpace(dto.TenDangNhapMoi) ? dto.Sdt.Trim() : dto.TenDangNhapMoi.Trim();
+                matKhau = string.IsNullOrWhiteSpace(dto.MatKhauMoi) ? "123456" : dto.MatKhauMoi;
+
+                if (tenDangNhap.Length < 3 || tenDangNhap.Contains(' '))
+                    return (false, "Tên đăng nhập phải có ít nhất 3 ký tự và không chứa khoảng trắng.");
+
+                if (matKhau.Length < 6)
+                    return (false, "Mật khẩu phải có ít nhất 6 ký tự.");
+
+                var trungTk = await _unitOfWork.TaiKhoanRepository.GetByTenDangNhapAsync(tenDangNhap);
+                if (trungTk != null)
+                    return (false, $"Tên đăng nhập '{tenDangNhap}' đã tồn tại trong hệ thống. Vui lòng chọn tên đăng nhập khác.");
+            }
+
+            try
+            {
+                await _unitOfWork.BeginTransactionAsync();
+
+                var entity = new KhachHang
+                {
+                    Ten = dto.Ten.Trim(),
+                    Cccd = dto.Cccd.Trim(),
+                    Email = dto.Email.Trim(),
+                    Sdt = dto.Sdt.Trim(),
+                    Gioitinh = dto.GioiTinh?.Trim(),
+                    Ngaysinh = dto.NgaySinh
+                };
+
+                await _unitOfWork.KhachHangRepository.AddAsync(entity);
+                await _unitOfWork.SaveChangesAsync();
+
+                if (dto.TaoTaiKhoan && tenDangNhap != null && matKhau != null)
+                {
+                    var dsVaiTro = await _unitOfWork.VaiTroRepository.FindAsync(v => v.TenVaitro == "KhachHang");
+                    var vaiTroKh = dsVaiTro.FirstOrDefault();
+                    if (vaiTroKh == null)
+                    {
+                        await _unitOfWork.RollbackTransactionAsync();
+                        return (false, "Không tìm thấy vai trò 'KhachHang' trong cơ sở dữ liệu.");
+                    }
+
+                    var taiKhoan = new TaiKhoan
+                    {
+                        TenDangnhap = tenDangNhap,
+                        MatkhauHash = BCrypt.Net.BCrypt.HashPassword(matKhau),
+                        IdNhansu = null,
+                        IdKhachhang = entity.IdKhachhang,
+                        IdVaitro = vaiTroKh.IdVaitro,
+                        Trangthai = "Hoạt động",
+                        SolanSaimatkhau = 0,
+                        CreatedAt = DateTime.Now
+                    };
+
+                    await _unitOfWork.TaiKhoanRepository.AddAsync(taiKhoan);
+                    await _unitOfWork.SaveChangesAsync();
+                }
+
+                await _unitOfWork.CommitTransactionAsync();
+
+                return dto.TaoTaiKhoan
+                    ? (true, $"Thêm khách hàng thành công!\nĐã tạo tài khoản: '{tenDangNhap}' (Mật khẩu: {matKhau}).")
+                    : (true, "Thêm khách hàng thành công.");
+            }
+            catch (Exception ex)
+            {
+                await _unitOfWork.RollbackTransactionAsync();
+                return (false, "Lỗi khi thêm khách hàng: " + ex.Message);
+            }
         }
 
         public async Task<(bool Success, string Message)> UpdateAsync(KhachHangDto dto)
@@ -104,8 +164,16 @@ namespace HotelManagement.BLL.Services
                 return (false, "Không tìm thấy khách hàng cần xóa.");
 
             // Chặn xóa nếu khách hàng có đặt phòng liên quan
-            if (entity.DatPhongs.Any())
+            var dsDatPhong = await _unitOfWork.DatPhongRepository.FindAsync(dp => dp.IdKhachhang == id);
+            if (dsDatPhong.Any())
                 return (false, "Không thể xóa: khách hàng còn đơn đặt phòng. Hãy xóa đơn đặt phòng trước.");
+
+            // Xóa tài khoản liên kết nếu có trước khi xóa khách hàng
+            var dsTaiKhoan = await _unitOfWork.TaiKhoanRepository.FindAsync(t => t.IdKhachhang == id);
+            foreach (var tk in dsTaiKhoan)
+            {
+                _unitOfWork.TaiKhoanRepository.Remove(tk);
+            }
 
             _unitOfWork.KhachHangRepository.Remove(entity);
             await _unitOfWork.SaveChangesAsync();
@@ -131,6 +199,12 @@ namespace HotelManagement.BLL.Services
 
             if (string.IsNullOrWhiteSpace(dto.Sdt))
                 return (false, "Số điện thoại không được để trống.");
+
+            if (!Regex.IsMatch(dto.Sdt.Trim(), @"^0\d{9,10}$"))
+                return (false, "Số điện thoại phải bắt đầu bằng số 0 và gồm 10 hoặc 11 chữ số.");
+
+            if (dto.NgaySinh.HasValue && dto.NgaySinh.Value > DateOnly.FromDateTime(DateTime.Today))
+                return (false, "Ngày sinh không được lớn hơn ngày hiện tại.");
 
             // Kiểm tra CCCD unique
             var all = await _unitOfWork.KhachHangRepository.GetAllAsync();

@@ -96,6 +96,10 @@ namespace HotelManagement.BLL.Services
                     "Chỉ có thể xóa phòng đang ở trạng thái Trống. " +
                     "Vui lòng chuyển phòng về trạng thái Trống trước khi xóa.");
 
+            var coBooking = await _unitOfWork.DatPhongRepository.FindAsync(dp => dp.ChiTietDatPhongs.Any(ct => ct.IdPhong == id));
+            if (coBooking.Any())
+                throw new InvalidOperationException("Không thể xóa phòng này vì đã có lịch sử đặt phòng liên quan.");
+
             _unitOfWork.PhongRepository.Remove(entity);
             await _unitOfWork.SaveChangesAsync();
         }
