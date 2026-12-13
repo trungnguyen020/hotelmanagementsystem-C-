@@ -278,6 +278,9 @@ namespace HotelManagement.BLL.Services
             if (!Regex.IsMatch(emailChuan, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
                 return (false, "Địa chỉ email không đúng định dạng.", null);
 
+            if (ngaySinh.HasValue && ngaySinh.Value > DateOnly.FromDateTime(DateTime.Today))
+                return (false, "Ngày sinh không được lớn hơn ngày hiện tại.", null);
+
             var entity = await _unitOfWork.KhachHangRepository.GetByIdAsync(idKhachHang);
             if (entity is null)
                 return (false, "Không tìm thấy hồ sơ khách hàng cần cập nhật.", null);

@@ -70,7 +70,7 @@ namespace HotelManagement.BLL.Services
                 .ToList();
 
             decimal tongTien = datPhong.HoaDon?.Tonggia
-                ?? (datPhong.ChiTietDatPhongs.Sum(ct => ct.Dongia) * soDem + datPhong.ChiTietDichVus.Sum(dv => dv.Dongia));
+                ?? (datPhong.ChiTietDatPhongs.Sum(ct => ct.Dongia) * soDem + datPhong.ChiTietDichVus.Sum(dv => dv.Soluong * dv.Dongia));
 
             string trangThaiThanhToan = datPhong.HoaDon?.TrangthaiThanhtoan ?? "Chưa thanh toán";
 

@@ -191,7 +191,13 @@ namespace HotelManagement.BLL.Services
             if (datPhong == null)
                 return (false, "Không thể tải chi tiết đặt phòng.");
 
+            if (datPhong.Trangthai == "Đã hủy")
+                return (false, "Booking này đã bị hủy, không thể thanh toán.");
+
             var hoaDon = datPhong.HoaDon;
+
+            if (hoaDon != null && hoaDon.TrangthaiThanhtoan == "Đã thanh toán")
+                return (false, $"Hóa đơn của booking '{maBooking}' đã được thanh toán hoàn tất trước đó.");
 
             if (hoaDon == null)
             {
