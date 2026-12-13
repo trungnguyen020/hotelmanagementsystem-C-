@@ -17,8 +17,11 @@ namespace HotelManagement.DAL.Repositories
 
         public async Task<bool> IsPhongTrongAsync(int idPhong, DateOnly ngayNhan, DateOnly ngayTra, int? excludeIdDatPhong = null)
         {
-            // NOTE: tên property IdPhong/IdDatphongNavigation trên ChiTietDatPhong suy theo đúng
-            // quy luật scaffold đã xác nhận ở DatPhong/TaiKhoan - đối chiếu lại khi có file thật.
+            var phong = await _context.Set<Phong>().AsNoTracking()
+                .FirstOrDefaultAsync(p => p.IdPhong == idPhong);
+            if (phong == null || phong.Trangthai == TrangThaiBaoTri)
+                return false;
+
             var query = _context.Set<ChiTietDatPhong>()
                 .Include(ct => ct.IdDatphongNavigation)
                 .Where(ct => ct.IdPhong == idPhong
