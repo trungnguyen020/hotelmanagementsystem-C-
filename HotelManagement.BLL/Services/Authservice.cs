@@ -1,3 +1,6 @@
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using HotelManagement.DAL.Repositories;
 using HotelManagement.Models.Entities;
 using Serilog;
@@ -14,10 +17,24 @@ namespace HotelManagement.BLL.Services
         private const string TrangThaiKhoa = "Khóa";
 
         private readonly IUnitOfWork _uow;
+        private readonly ISmsService _smsService;
 
-        public AuthService(IUnitOfWork uow)
+        // Lưu OTP quên mật khẩu theo IdTaikhoan (static để dùng chung giữa các Scoped AuthService)
+        private static readonly ConcurrentDictionary<int, OtpEntry> _otpStore = new();
+
+        private sealed class OtpEntry
+        {
+            public string MaOtp { get; init; } = string.Empty;
+            public string SoDienThoaiNormalized { get; init; } = string.Empty;
+            public DateTime ExpiresAt { get; init; }
+            public DateTime LastSentAt { get; init; }
+            public int FailedAttempts { get; set; }
+        }
+
+        public AuthService(IUnitOfWork uow, ISmsService? smsService = null)
         {
             _uow = uow;
+            _smsService = smsService ?? new SmsService();
         }
 
         public async Task<KetQuaDangNhap> DangNhapAsync(string tenDangNhap, string matKhau)
@@ -344,6 +361,152 @@ namespace HotelManagement.BLL.Services
                 Log.Error(ex, "[AuthService] Lỗi ngoại lệ khi đăng ký tài khoản khách hàng '{Username}': {Message}", tenDangNhap, ex.Message);
                 return (false, "Đã xảy ra lỗi trong quá trình đăng ký. Vui lòng thử lại sau.");
             }
+        }
+
+        public async Task<(bool Success, string Message, string? DemoOtp)> GuiOtpQuenMatKhauKhachHangAsync(string tenDangNhap, string soDienThoai)
+        {
+            if (string.IsNullOrWhiteSpace(tenDangNhap) || string.IsNullOrWhiteSpace(soDienThoai))
+                return (false, "Vui lòng nhập đầy đủ tên đăng nhập và số điện thoại đã đăng ký.", null);
+
+            string username = tenDangNhap.Trim();
+            string sdtNorm = ChuanHoaSdt(soDienThoai);
+            if (sdtNorm.Length < 9 || sdtNorm.Length > 11)
+                return (false, "Số điện thoại không đúng định dạng (9–11 chữ số).", null);
+
+            var taiKhoan = await _uow.TaiKhoanRepository.GetByTenDangNhapKemVaiTroAsync(username);
+            if (taiKhoan == null)
+                return (false, "Không tìm thấy tài khoản với tên đăng nhập này.", null);
+
+            bool laKhachHang = taiKhoan.IdKhachhang.HasValue ||
+                               string.Equals(taiKhoan.IdVaitroNavigation?.TenVaitro, "KhachHang", StringComparison.OrdinalIgnoreCase);
+            if (!laKhachHang || !taiKhoan.IdKhachhang.HasValue)
+            {
+                return (false, "Chức năng quên mật khẩu qua SMS chỉ áp dụng cho tài khoản Khách hàng. Nhân sự vui lòng liên hệ Quản trị viên để đặt lại mật khẩu.", null);
+            }
+
+            var khachHang = await _uow.KhachHangRepository.GetByIdAsync(taiKhoan.IdKhachhang.Value);
+            if (khachHang == null || string.IsNullOrWhiteSpace(khachHang.Sdt))
+                return (false, "Hồ sơ khách hàng chưa có số điện thoại để nhận SMS OTP.", null);
+
+            if (!string.Equals(ChuanHoaSdt(khachHang.Sdt), sdtNorm, StringComparison.Ordinal))
+                return (false, "Số điện thoại không khớp với số điện thoại đã đăng ký của tài khoản này.", null);
+
+            if (_otpStore.TryGetValue(taiKhoan.IdTaikhoan, out var existing))
+            {
+                double giayConLai = (existing.LastSentAt.AddSeconds(60) - DateTime.UtcNow).TotalSeconds;
+                if (giayConLai > 0)
+                {
+                    return (false, $"Vui lòng chờ {Math.Ceiling(giayConLai)} giây trước khi yêu cầu gửi lại mã OTP.", null);
+                }
+            }
+
+            string maOtp = RandomNumberGenerator.GetInt32(100000, 1000000).ToString("D6");
+            var now = DateTime.UtcNow;
+            var entry = new OtpEntry
+            {
+                MaOtp = maOtp,
+                SoDienThoaiNormalized = sdtNorm,
+                ExpiresAt = now.AddMinutes(5),
+                LastSentAt = now,
+                FailedAttempts = 0
+            };
+
+            _otpStore[taiKhoan.IdTaikhoan] = entry;
+
+            var smsResult = await _smsService.GuiMaOtpAsync(khachHang.Sdt, maOtp);
+            if (!smsResult.Success)
+            {
+                _otpStore.TryRemove(taiKhoan.IdTaikhoan, out _);
+                return (false, smsResult.Message, null);
+            }
+
+            Log.Information("[AuthService] Đã gửi OTP SMS đặt lại mật khẩu cho tài khoản khách hàng '{Username}' (ID={Id}).",
+                username, taiKhoan.IdTaikhoan);
+
+            return (true, smsResult.Message, smsResult.IsDemoMode ? smsResult.DemoOtp : null);
+        }
+
+        public async Task<(bool Success, string Message)> DatLaiMatKhauBangOtpAsync(
+            string tenDangNhap, string soDienThoai, string maOtp, string matKhauMoi)
+        {
+            if (string.IsNullOrWhiteSpace(tenDangNhap) || string.IsNullOrWhiteSpace(soDienThoai))
+                return (false, "Vui lòng nhập đầy đủ tên đăng nhập và số điện thoại.");
+
+            if (string.IsNullOrWhiteSpace(maOtp) || maOtp.Trim().Length != 6)
+                return (false, "Vui lòng nhập đầy đủ mã OTP gồm 6 chữ số.");
+
+            if (string.IsNullOrWhiteSpace(matKhauMoi) || matKhauMoi.Length < 6)
+                return (false, "Mật khẩu mới phải có ít nhất 6 ký tự.");
+
+            string username = tenDangNhap.Trim();
+            string sdtNorm = ChuanHoaSdt(soDienThoai);
+            string otpClean = maOtp.Trim();
+
+            var taiKhoan = await _uow.TaiKhoanRepository.GetByTenDangNhapKemVaiTroAsync(username);
+            if (taiKhoan == null)
+                return (false, "Không tìm thấy tài khoản.");
+
+            bool laKhachHang = taiKhoan.IdKhachhang.HasValue ||
+                               string.Equals(taiKhoan.IdVaitroNavigation?.TenVaitro, "KhachHang", StringComparison.OrdinalIgnoreCase);
+            if (!laKhachHang || !taiKhoan.IdKhachhang.HasValue)
+                return (false, "Chức năng này chỉ áp dụng cho tài khoản Khách hàng.");
+
+            if (!_otpStore.TryGetValue(taiKhoan.IdTaikhoan, out var entry))
+                return (false, "Chưa có mã OTP hợp lệ hoặc mã OTP đã hết hạn. Vui lòng yêu cầu gửi mã mới.");
+
+            if (DateTime.UtcNow > entry.ExpiresAt)
+            {
+                _otpStore.TryRemove(taiKhoan.IdTaikhoan, out _);
+                return (false, "Mã OTP đã hết hạn (quá 5 phút). Vui lòng yêu cầu gửi mã mới.");
+            }
+
+            if (!string.Equals(entry.SoDienThoaiNormalized, sdtNorm, StringComparison.Ordinal))
+                return (false, "Số điện thoại không khớp với phiên xác thực OTP hiện tại.");
+
+            if (!string.Equals(entry.MaOtp, otpClean, StringComparison.Ordinal))
+            {
+                entry.FailedAttempts++;
+                if (entry.FailedAttempts >= 5)
+                {
+                    _otpStore.TryRemove(taiKhoan.IdTaikhoan, out _);
+                    return (false, "Bạn đã nhập sai mã OTP quá 5 lần. Vui lòng yêu cầu gửi lại mã OTP mới.");
+                }
+                return (false, $"Mã OTP không chính xác (còn {5 - entry.FailedAttempts} lần thử).");
+            }
+
+            try
+            {
+                taiKhoan.MatkhauHash = HashMatKhau(matKhauMoi);
+                taiKhoan.SolanSaimatkhau = 0;
+                taiKhoan.Trangthai = TrangThaiHoatDong;
+                taiKhoan.UpdatedAt = DateTime.Now;
+
+                _uow.TaiKhoanRepository.Update(taiKhoan);
+                await _uow.SaveChangesAsync();
+
+                _otpStore.TryRemove(taiKhoan.IdTaikhoan, out _);
+
+                await GhiNhatKyAsync(taiKhoan.IdTaikhoan, "Đổi mật khẩu");
+                Log.Information("[AuthService] Đặt lại mật khẩu qua SMS OTP thành công cho khách hàng '{Username}' (ID={Id}).",
+                    username, taiKhoan.IdTaikhoan);
+
+                return (true, "Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới ngay bây giờ.");
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "[AuthService] Lỗi khi đặt lại mật khẩu qua OTP cho '{Username}': {Message}", username, ex.Message);
+                return (false, "Đã xảy ra lỗi khi cập nhật mật khẩu mới. Vui lòng thử lại.");
+            }
+        }
+
+        private static string ChuanHoaSdt(string sdt)
+        {
+            string digits = Regex.Replace(sdt.Trim(), @"[^\d]", "");
+            if (digits.StartsWith("84") && digits.Length == 11)
+            {
+                digits = "0" + digits.Substring(2);
+            }
+            return digits;
         }
 
         private async Task GhiNhatKyAsync(int idTaiKhoan, string hanhDong)

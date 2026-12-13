@@ -38,6 +38,7 @@ namespace HotelManagement
         private Label _lblTenDangNhap = null!;
         private Label _lblMatKhau = null!;
         private LinkLabel _lnkDangKy = null!;
+        private LinkLabel _lnkQuenMatKhau = null!;
         private Label _lblFooter = null!;
         private Button _btnLangVi = null!;
         private Button _btnLangEn = null!;
@@ -276,8 +277,8 @@ namespace HotelManagement
             _lnkDangKy = new LinkLabel
             {
                 Text = "✨ Khách hàng mới? Đăng ký tài khoản tại đây",
-                Location = new Point(30, 365),
-                Size = new Size(380, 32),
+                Location = new Point(30, 355),
+                Size = new Size(380, 28),
                 Font = AppTheme.FontBodyBold,
                 LinkColor = AppTheme.Primary,
                 ActiveLinkColor = AppTheme.PrimaryActive,
@@ -292,6 +293,32 @@ namespace HotelManagement
                 formDangKy.ShowDialog();
             };
 
+            // 7b. Link Quên mật khẩu qua SMS OTP (chỉ dành cho Khách hàng)
+            _lnkQuenMatKhau = new LinkLabel
+            {
+                Text = "🔑 Quên mật khẩu? (Khách hàng nhận OTP qua SMS)",
+                Location = new Point(30, 387),
+                Size = new Size(380, 26),
+                Font = AppTheme.FontSmallBold,
+                LinkColor = AppTheme.PrimaryHover,
+                ActiveLinkColor = AppTheme.PrimaryActive,
+                TextAlign = ContentAlignment.MiddleCenter,
+                Cursor = Cursors.Hand,
+                TabIndex = 4,
+                TabStop = true
+            };
+            _lnkQuenMatKhau.LinkClicked += (s, e) =>
+            {
+                using var formQuenMk = new HotelManagement.Forms.FormQuenMatKhauKhachHang(txtTenDangNhap.Text);
+                if (formQuenMk.ShowDialog(this) == DialogResult.OK &&
+                    !string.IsNullOrWhiteSpace(formQuenMk.TenDangNhapDaDatLai))
+                {
+                    txtTenDangNhap.Text = formQuenMk.TenDangNhapDaDatLai;
+                    txtMatKhau.Clear();
+                    txtMatKhau.Focus();
+                }
+            };
+
             // 8. Ghi chú chân trang
             _lblFooter = new Label
             {
@@ -299,13 +326,13 @@ namespace HotelManagement
                 Font = AppTheme.FontCaption,
                 ForeColor = AppTheme.TextMuted,
                 TextAlign = ContentAlignment.MiddleCenter,
-                Location = new Point(20, 420),
+                Location = new Point(20, 428),
                 Size = new Size(400, 30),
                 UseMnemonic = false
             };
 
-            _btnLangVi.TabIndex = 4;
-            _btnLangEn.TabIndex = 5;
+            _btnLangVi.TabIndex = 5;
+            _btnLangEn.TabIndex = 6;
 
             // Thêm controls vào Card theo đúng thứ tự hiển thị và TabIndex hợp lý
             pnlCard.Controls.AddRange(new Control[]
@@ -314,6 +341,7 @@ namespace HotelManagement
                 txtMatKhau,
                 btnDangNhap,
                 _lnkDangKy,
+                _lnkQuenMatKhau,
                 _btnLangVi,
                 _btnLangEn,
                 _lblTenDangNhap,

@@ -44,5 +44,16 @@ namespace HotelManagement.BLL.Services
         /// Tạo đồng thời bản ghi KhachHang và TaiKhoan tương ứng trong 1 transaction an toàn.
         /// </summary>
         Task<(bool Success, string Message)> DangKyKhachHangAsync(HotelManagement.BLL.DTOs.KhachHangDangKyDto dto);
+
+        /// <summary>
+        /// Gửi mã OTP qua SMS để khách hàng đặt lại mật khẩu khi quên mật khẩu.
+        /// Chỉ áp dụng cho tài khoản Khách hàng (không áp dụng cho Admin/Lễ tân).
+        /// </summary>
+        Task<(bool Success, string Message, string? DemoOtp)> GuiOtpQuenMatKhauKhachHangAsync(string tenDangNhap, string soDienThoai);
+
+        /// <summary>
+        /// Xác thực mã OTP SMS và đặt lại mật khẩu mới cho tài khoản khách hàng.
+        /// </summary>
+        Task<(bool Success, string Message)> DatLaiMatKhauBangOtpAsync(string tenDangNhap, string soDienThoai, string maOtp, string matKhauMoi);
     }
 }
