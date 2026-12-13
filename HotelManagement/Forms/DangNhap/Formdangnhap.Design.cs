@@ -293,10 +293,10 @@ namespace HotelManagement
                 formDangKy.ShowDialog();
             };
 
-            // 7b. Link Quên mật khẩu qua SMS OTP (chỉ dành cho Khách hàng)
+            // 7b. Link Quên mật khẩu qua Gmail OTP (chỉ dành cho Khách hàng)
             _lnkQuenMatKhau = new LinkLabel
             {
-                Text = "🔑 Quên mật khẩu? (Khách hàng nhận OTP qua SMS)",
+                Text = "🔑 Quên mật khẩu? (Khách hàng nhận OTP qua Gmail)",
                 Location = new Point(30, 387),
                 Size = new Size(380, 26),
                 Font = AppTheme.FontSmallBold,

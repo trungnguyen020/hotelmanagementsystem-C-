@@ -46,14 +46,14 @@ namespace HotelManagement.BLL.Services
         Task<(bool Success, string Message)> DangKyKhachHangAsync(HotelManagement.BLL.DTOs.KhachHangDangKyDto dto);
 
         /// <summary>
-        /// Gửi mã OTP qua SMS để khách hàng đặt lại mật khẩu khi quên mật khẩu.
+        /// Gửi mã OTP qua Gmail đã đăng ký của khách hàng để đặt lại mật khẩu khi quên mật khẩu.
         /// Chỉ áp dụng cho tài khoản Khách hàng (không áp dụng cho Admin/Lễ tân).
         /// </summary>
-        Task<(bool Success, string Message, string? DemoOtp)> GuiOtpQuenMatKhauKhachHangAsync(string tenDangNhap, string soDienThoai);
+        Task<(bool Success, string Message)> GuiOtpQuenMatKhauKhachHangAsync(string tenDangNhap);
 
         /// <summary>
-        /// Xác thực mã OTP SMS và đặt lại mật khẩu mới cho tài khoản khách hàng.
+        /// Xác thực mã OTP đã gửi qua Gmail và đặt lại mật khẩu mới cho tài khoản khách hàng.
         /// </summary>
-        Task<(bool Success, string Message)> DatLaiMatKhauBangOtpAsync(string tenDangNhap, string soDienThoai, string maOtp, string matKhauMoi);
+        Task<(bool Success, string Message)> DatLaiMatKhauBangOtpAsync(string tenDangNhap, string maOtp, string matKhauMoi);
     }
 }

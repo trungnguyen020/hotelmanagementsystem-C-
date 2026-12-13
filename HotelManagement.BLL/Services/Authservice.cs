@@ -17,7 +17,7 @@ namespace HotelManagement.BLL.Services
         private const string TrangThaiKhoa = "Khóa";
 
         private readonly IUnitOfWork _uow;
-        private readonly ISmsService _smsService;
+        private readonly IEmailService? _emailService;
 
         // Lưu OTP quên mật khẩu theo IdTaikhoan (static để dùng chung giữa các Scoped AuthService)
         private static readonly ConcurrentDictionary<int, OtpEntry> _otpStore = new();
@@ -25,16 +25,15 @@ namespace HotelManagement.BLL.Services
         private sealed class OtpEntry
         {
             public string MaOtp { get; init; } = string.Empty;
-            public string SoDienThoaiNormalized { get; init; } = string.Empty;
             public DateTime ExpiresAt { get; init; }
             public DateTime LastSentAt { get; init; }
             public int FailedAttempts { get; set; }
         }
 
-        public AuthService(IUnitOfWork uow, ISmsService? smsService = null)
+        public AuthService(IUnitOfWork uow, IEmailService? emailService = null)
         {
             _uow = uow;
-            _smsService = smsService ?? new SmsService();
+            _emailService = emailService;
         }
 
         public async Task<KetQuaDangNhap> DangNhapAsync(string tenDangNhap, string matKhau)
@@ -363,40 +362,39 @@ namespace HotelManagement.BLL.Services
             }
         }
 
-        public async Task<(bool Success, string Message, string? DemoOtp)> GuiOtpQuenMatKhauKhachHangAsync(string tenDangNhap, string soDienThoai)
+        public async Task<(bool Success, string Message)> GuiOtpQuenMatKhauKhachHangAsync(string tenDangNhap)
         {
-            if (string.IsNullOrWhiteSpace(tenDangNhap) || string.IsNullOrWhiteSpace(soDienThoai))
-                return (false, "Vui lòng nhập đầy đủ tên đăng nhập và số điện thoại đã đăng ký.", null);
+            if (string.IsNullOrWhiteSpace(tenDangNhap))
+                return (false, "Vui lòng nhập tên đăng nhập tài khoản khách hàng.");
 
             string username = tenDangNhap.Trim();
-            string sdtNorm = ChuanHoaSdt(soDienThoai);
-            if (sdtNorm.Length < 9 || sdtNorm.Length > 11)
-                return (false, "Số điện thoại không đúng định dạng (9–11 chữ số).", null);
 
             var taiKhoan = await _uow.TaiKhoanRepository.GetByTenDangNhapKemVaiTroAsync(username);
             if (taiKhoan == null)
-                return (false, "Không tìm thấy tài khoản với tên đăng nhập này.", null);
+                return (false, "Không tìm thấy tài khoản với tên đăng nhập này.");
 
             bool laKhachHang = taiKhoan.IdKhachhang.HasValue ||
                                string.Equals(taiKhoan.IdVaitroNavigation?.TenVaitro, "KhachHang", StringComparison.OrdinalIgnoreCase);
             if (!laKhachHang || !taiKhoan.IdKhachhang.HasValue)
             {
-                return (false, "Chức năng quên mật khẩu qua SMS chỉ áp dụng cho tài khoản Khách hàng. Nhân sự vui lòng liên hệ Quản trị viên để đặt lại mật khẩu.", null);
+                return (false, "Chức năng quên mật khẩu qua Gmail chỉ áp dụng cho tài khoản Khách hàng. Nhân sự vui lòng liên hệ Quản trị viên để đặt lại mật khẩu.");
             }
 
             var khachHang = await _uow.KhachHangRepository.GetByIdAsync(taiKhoan.IdKhachhang.Value);
-            if (khachHang == null || string.IsNullOrWhiteSpace(khachHang.Sdt))
-                return (false, "Hồ sơ khách hàng chưa có số điện thoại để nhận SMS OTP.", null);
+            if (khachHang == null || string.IsNullOrWhiteSpace(khachHang.Email))
+                return (false, "Hồ sơ khách hàng chưa có Gmail/Email đã đăng ký để nhận mã OTP.");
 
-            if (!string.Equals(ChuanHoaSdt(khachHang.Sdt), sdtNorm, StringComparison.Ordinal))
-                return (false, "Số điện thoại không khớp với số điện thoại đã đăng ký của tài khoản này.", null);
+            string emailHoSo = khachHang.Email.Trim();
+
+            if (_emailService == null)
+                return (false, "Dịch vụ gửi email chưa được cấu hình trong hệ thống.");
 
             if (_otpStore.TryGetValue(taiKhoan.IdTaikhoan, out var existing))
             {
                 double giayConLai = (existing.LastSentAt.AddSeconds(60) - DateTime.UtcNow).TotalSeconds;
                 if (giayConLai > 0)
                 {
-                    return (false, $"Vui lòng chờ {Math.Ceiling(giayConLai)} giây trước khi yêu cầu gửi lại mã OTP.", null);
+                    return (false, $"Vui lòng chờ {Math.Ceiling(giayConLai)} giây trước khi yêu cầu gửi lại mã OTP.");
                 }
             }
 
@@ -405,7 +403,6 @@ namespace HotelManagement.BLL.Services
             var entry = new OtpEntry
             {
                 MaOtp = maOtp,
-                SoDienThoaiNormalized = sdtNorm,
                 ExpiresAt = now.AddMinutes(5),
                 LastSentAt = now,
                 FailedAttempts = 0
@@ -413,24 +410,39 @@ namespace HotelManagement.BLL.Services
 
             _otpStore[taiKhoan.IdTaikhoan] = entry;
 
-            var smsResult = await _smsService.GuiMaOtpAsync(khachHang.Sdt, maOtp);
-            if (!smsResult.Success)
+            string tieuDe = "[Khách sạn] Mã OTP đặt lại mật khẩu tài khoản";
+            string noiDungHtml = $@"
+                <div style='font-family:Segoe UI,Arial,sans-serif;max-width:520px;margin:auto;border:1px solid #DAD2C6;border-radius:8px;padding:24px;background:#FFFFFF;'>
+                    <h2 style='color:#8C6239;margin-top:0;'>Yêu cầu đặt lại mật khẩu</h2>
+                    <p>Xin chào <strong>{System.Net.WebUtility.HtmlEncode(khachHang.Ten)}</strong>,</p>
+                    <p>Bạn vừa yêu cầu đặt lại mật khẩu cho tài khoản khách hàng <strong>{System.Net.WebUtility.HtmlEncode(username)}</strong>.</p>
+                    <p>Mã xác thực OTP của bạn là:</p>
+                    <div style='font-size:28px;font-weight:bold;letter-spacing:6px;color:#5C3E22;background:#F4EBDD;padding:14px;text-align:center;border-radius:6px;margin:16px 0;'>
+                        {maOtp}
+                    </div>
+                    <p style='color:#6A6259;font-size:13px;'>Mã có hiệu lực trong <strong>5 phút</strong>. Vui lòng không chia sẻ mã này cho bất kỳ ai.</p>
+                    <hr style='border:none;border-top:1px solid #E9E3D9;margin:16px 0;' />
+                    <p style='color:#9A9187;font-size:12px;margin-bottom:0;'>Hệ thống Quản lý Khách sạn</p>
+                </div>";
+
+            var emailResult = await _emailService.GuiEmailAsync(emailHoSo, tieuDe, noiDungHtml);
+            if (!emailResult.ThanhCong)
             {
                 _otpStore.TryRemove(taiKhoan.IdTaikhoan, out _);
-                return (false, smsResult.Message, null);
+                return (false, $"Không thể gửi email OTP qua Gmail: {emailResult.LyDoLoi ?? "Lỗi kết nối SMTP"}");
             }
 
-            Log.Information("[AuthService] Đã gửi OTP SMS đặt lại mật khẩu cho tài khoản khách hàng '{Username}' (ID={Id}).",
-                username, taiKhoan.IdTaikhoan);
+            Log.Information("[AuthService] Đã gửi OTP qua Gmail tới '{Email}' cho tài khoản khách hàng '{Username}' (ID={Id}).",
+                emailHoSo, username, taiKhoan.IdTaikhoan);
 
-            return (true, smsResult.Message, smsResult.IsDemoMode ? smsResult.DemoOtp : null);
+            return (true, $"Đã gửi mã OTP tới Gmail đã đăng ký ({AnBotEmail(emailHoSo)}). Vui lòng kiểm tra hộp thư (kể cả mục Spam).");
         }
 
         public async Task<(bool Success, string Message)> DatLaiMatKhauBangOtpAsync(
-            string tenDangNhap, string soDienThoai, string maOtp, string matKhauMoi)
+            string tenDangNhap, string maOtp, string matKhauMoi)
         {
-            if (string.IsNullOrWhiteSpace(tenDangNhap) || string.IsNullOrWhiteSpace(soDienThoai))
-                return (false, "Vui lòng nhập đầy đủ tên đăng nhập và số điện thoại.");
+            if (string.IsNullOrWhiteSpace(tenDangNhap))
+                return (false, "Vui lòng nhập tên đăng nhập.");
 
             if (string.IsNullOrWhiteSpace(maOtp) || maOtp.Trim().Length != 6)
                 return (false, "Vui lòng nhập đầy đủ mã OTP gồm 6 chữ số.");
@@ -439,7 +451,6 @@ namespace HotelManagement.BLL.Services
                 return (false, "Mật khẩu mới phải có ít nhất 6 ký tự.");
 
             string username = tenDangNhap.Trim();
-            string sdtNorm = ChuanHoaSdt(soDienThoai);
             string otpClean = maOtp.Trim();
 
             var taiKhoan = await _uow.TaiKhoanRepository.GetByTenDangNhapKemVaiTroAsync(username);
@@ -459,9 +470,6 @@ namespace HotelManagement.BLL.Services
                 _otpStore.TryRemove(taiKhoan.IdTaikhoan, out _);
                 return (false, "Mã OTP đã hết hạn (quá 5 phút). Vui lòng yêu cầu gửi mã mới.");
             }
-
-            if (!string.Equals(entry.SoDienThoaiNormalized, sdtNorm, StringComparison.Ordinal))
-                return (false, "Số điện thoại không khớp với phiên xác thực OTP hiện tại.");
 
             if (!string.Equals(entry.MaOtp, otpClean, StringComparison.Ordinal))
             {
@@ -487,26 +495,23 @@ namespace HotelManagement.BLL.Services
                 _otpStore.TryRemove(taiKhoan.IdTaikhoan, out _);
 
                 await GhiNhatKyAsync(taiKhoan.IdTaikhoan, "Đổi mật khẩu");
-                Log.Information("[AuthService] Đặt lại mật khẩu qua SMS OTP thành công cho khách hàng '{Username}' (ID={Id}).",
+                Log.Information("[AuthService] Đặt lại mật khẩu qua Gmail OTP thành công cho khách hàng '{Username}' (ID={Id}).",
                     username, taiKhoan.IdTaikhoan);
 
                 return (true, "Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới ngay bây giờ.");
             }
             catch (Exception ex)
             {
-                Log.Error(ex, "[AuthService] Lỗi khi đặt lại mật khẩu qua OTP cho '{Username}': {Message}", username, ex.Message);
+                Log.Error(ex, "[AuthService] Lỗi khi đặt lại mật khẩu qua Gmail OTP cho '{Username}': {Message}", username, ex.Message);
                 return (false, "Đã xảy ra lỗi khi cập nhật mật khẩu mới. Vui lòng thử lại.");
             }
         }
 
-        private static string ChuanHoaSdt(string sdt)
+        private static string AnBotEmail(string email)
         {
-            string digits = Regex.Replace(sdt.Trim(), @"[^\d]", "");
-            if (digits.StartsWith("84") && digits.Length == 11)
-            {
-                digits = "0" + digits.Substring(2);
-            }
-            return digits;
+            int atIndex = email.IndexOf('@');
+            if (atIndex <= 2) return email;
+            return email.Substring(0, 2) + new string('*', Math.Min(4, atIndex - 2)) + email.Substring(atIndex);
         }
 
         private async Task GhiNhatKyAsync(int idTaiKhoan, string hanhDong)

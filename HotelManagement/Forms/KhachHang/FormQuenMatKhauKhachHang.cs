@@ -9,10 +9,7 @@ namespace HotelManagement.Forms
     public class FormQuenMatKhauKhachHang : Form
     {
         private readonly TextBox _txtTenDangNhap = new();
-        private readonly TextBox _txtSdt = new();
         private readonly Button _btnGuiOtp = new();
-        private readonly Panel _pnlSmsDemo = new();
-        private readonly Label _lblSmsDemo = new();
 
         private readonly TextBox _txtMaOtp = new();
         private readonly TextBox _txtMatKhauMoi = new();
@@ -31,7 +28,7 @@ namespace HotelManagement.Forms
         public FormQuenMatKhauKhachHang(string? tenDangNhapMacDinh = null)
         {
             Text = "Quên mật khẩu — Khách hàng";
-            Size = new Size(540, 585);
+            Size = new Size(540, 495);
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -51,79 +48,61 @@ namespace HotelManagement.Forms
 
             var lblSub = new Label
             {
-                Text = "Xác minh qua tin nhắn SMS OTP để đặt lại mật khẩu tài khoản Khách hàng.",
+                Text = "Hệ thống sẽ tự động gửi mã OTP tới Gmail đã đăng ký của tài khoản Khách hàng.",
                 Font = AppTheme.FontSmall,
                 ForeColor = AppTheme.TextSecondary,
                 Location = new Point(24, 50),
                 Size = new Size(480, 22)
             };
 
-            // Bước 1: Thông tin nhận SMS OTP
+            // Bước 1: Nhập Tên đăng nhập & gửi OTP về Gmail đã đăng ký
             var grpBuoc1 = new GroupBox
             {
-                Text = "Bước 1: Xác minh tài khoản & nhận mã OTP qua SMS",
+                Text = "Bước 1: Nhập tên đăng nhập & nhận mã OTP qua Gmail",
                 Font = AppTheme.FontBodyBold,
                 ForeColor = AppTheme.PrimaryActive,
                 BackColor = AppTheme.Surface,
                 Location = new Point(24, 82),
-                Size = new Size(476, 152)
+                Size = new Size(476, 112)
             };
 
-            var lblUser = new Label { Text = "Tên đăng nhập (*):", Location = new Point(16, 30), AutoSize = true, Font = AppTheme.FontBody, ForeColor = AppTheme.TextPrimary };
-            StyleInput(_txtTenDangNhap, new Point(165, 26), 290, 0);
+            var lblUser = new Label { Text = "Tên đăng nhập (*):", Location = new Point(16, 32), AutoSize = true, Font = AppTheme.FontBody, ForeColor = AppTheme.TextPrimary };
+            StyleInput(_txtTenDangNhap, new Point(165, 28), 290, 0);
             if (!string.IsNullOrWhiteSpace(tenDangNhapMacDinh))
                 _txtTenDangNhap.Text = tenDangNhapMacDinh.Trim();
 
-            var lblSdt = new Label { Text = "Số điện thoại (*):", Location = new Point(16, 68), AutoSize = true, Font = AppTheme.FontBody, ForeColor = AppTheme.TextPrimary };
-            StyleInput(_txtSdt, new Point(165, 64), 290, 1);
-
-            _btnGuiOtp.Text = "Gửi mã OTP SMS";
-            _btnGuiOtp.Size = new Size(180, 34);
-            _btnGuiOtp.Location = new Point(275, 104);
-            _btnGuiOtp.TabIndex = 2;
+            _btnGuiOtp.Text = "Gửi mã OTP về Gmail";
+            _btnGuiOtp.Size = new Size(200, 34);
+            _btnGuiOtp.Location = new Point(255, 66);
+            _btnGuiOtp.TabIndex = 1;
             AppTheme.ApplyPrimaryButton(_btnGuiOtp);
             _btnGuiOtp.Click += BtnGuiOtp_Click;
 
-            grpBuoc1.Controls.AddRange(new Control[] { lblUser, _txtTenDangNhap, lblSdt, _txtSdt, _btnGuiOtp });
+            grpBuoc1.Controls.AddRange(new Control[] { lblUser, _txtTenDangNhap, _btnGuiOtp });
             AppTheme.AlignInputAfterLabel(lblUser, _txtTenDangNhap, 10);
             _txtTenDangNhap.Width = 455 - _txtTenDangNhap.Left;
-            AppTheme.AlignInputAfterLabel(lblSdt, _txtSdt, 10);
-            _txtSdt.Width = 455 - _txtSdt.Left;
-
-            // Banner hiển thị SMS mô phỏng (nếu hệ thống chưa nối cổng SMS thật)
-            _pnlSmsDemo.Location = new Point(24, 242);
-            _pnlSmsDemo.Size = new Size(476, 44);
-            _pnlSmsDemo.BackColor = AppTheme.StatusWarningBg;
-            _pnlSmsDemo.BorderStyle = BorderStyle.FixedSingle;
-            _pnlSmsDemo.Visible = false;
-
-            _lblSmsDemo.Dock = DockStyle.Fill;
-            _lblSmsDemo.Font = AppTheme.FontSmallBold;
-            _lblSmsDemo.ForeColor = AppTheme.PrimaryActive;
-            _lblSmsDemo.TextAlign = ContentAlignment.MiddleCenter;
-            _pnlSmsDemo.Controls.Add(_lblSmsDemo);
 
             // Bước 2: Nhập OTP & Mật khẩu mới
             var grpBuoc2 = new GroupBox
             {
-                Text = "Bước 2: Nhập mã OTP & mật khẩu mới",
+                Text = "Bước 2: Nhập mã OTP từ Gmail & mật khẩu mới",
                 Font = AppTheme.FontBodyBold,
                 ForeColor = AppTheme.PrimaryActive,
                 BackColor = AppTheme.Surface,
-                Location = new Point(24, 294),
+                Location = new Point(24, 204),
                 Size = new Size(476, 168)
             };
 
             var lblOtp = new Label { Text = "Mã OTP (6 số) (*):", Location = new Point(16, 30), AutoSize = true, Font = AppTheme.FontBody, ForeColor = AppTheme.TextPrimary };
-            StyleInput(_txtMaOtp, new Point(165, 26), 160, 3);
+            StyleInput(_txtMaOtp, new Point(165, 26), 160, 2);
             _txtMaOtp.MaxLength = 6;
 
             var lblMkMoi = new Label { Text = "Mật khẩu mới (*):", Location = new Point(16, 68), AutoSize = true, Font = AppTheme.FontBody, ForeColor = AppTheme.TextPrimary };
-            StyleInput(_txtMatKhauMoi, new Point(165, 64), 290, 4);
+            StyleInput(_txtMatKhauMoi, new Point(165, 64), 290, 3);
             _txtMatKhauMoi.UseSystemPasswordChar = true;
 
             var lblXacNhan = new Label { Text = "Xác nhận MK (*):", Location = new Point(16, 106), AutoSize = true, Font = AppTheme.FontBody, ForeColor = AppTheme.TextPrimary };
-            StyleInput(_txtXacNhanMatKhau, new Point(165, 102), 290, 5);
+            StyleInput(_txtXacNhanMatKhau, new Point(165, 102), 290, 4);
             _txtXacNhanMatKhau.UseSystemPasswordChar = true;
 
             _chkHienMatKhau.Text = "Hiện mật khẩu";
@@ -132,7 +111,7 @@ namespace HotelManagement.Forms
             _chkHienMatKhau.ForeColor = AppTheme.TextSecondary;
             _chkHienMatKhau.Location = new Point(165, 136);
             _chkHienMatKhau.AutoSize = true;
-            _chkHienMatKhau.TabIndex = 6;
+            _chkHienMatKhau.TabIndex = 5;
             _chkHienMatKhau.CheckedChanged += (s, e) =>
             {
                 bool show = _chkHienMatKhau.Checked;
@@ -154,29 +133,29 @@ namespace HotelManagement.Forms
             AppTheme.AlignInputAfterLabel(lblXacNhan, _txtXacNhanMatKhau, 10);
             _txtXacNhanMatKhau.Width = 455 - _txtXacNhanMatKhau.Left;
 
-            _lblThongBao.Location = new Point(24, 466);
-            _lblThongBao.Size = new Size(476, 30);
+            _lblThongBao.Location = new Point(24, 378);
+            _lblThongBao.Size = new Size(476, 34);
             _lblThongBao.Font = AppTheme.FontSmallBold;
             _lblThongBao.ForeColor = AppTheme.StatusDangerText;
             _lblThongBao.TextAlign = ContentAlignment.MiddleCenter;
 
             _btnXacNhan.Text = "Đặt lại mật khẩu";
             _btnXacNhan.Size = new Size(180, 36);
-            _btnXacNhan.Location = new Point(204, 502);
-            _btnXacNhan.TabIndex = 7;
+            _btnXacNhan.Location = new Point(204, 418);
+            _btnXacNhan.TabIndex = 6;
             AppTheme.ApplyPrimaryButton(_btnXacNhan);
             _btnXacNhan.Click += BtnXacNhan_Click;
 
             _btnDong.Text = "Đóng";
             _btnDong.Size = new Size(104, 36);
-            _btnDong.Location = new Point(396, 502);
-            _btnDong.TabIndex = 8;
+            _btnDong.Location = new Point(396, 418);
+            _btnDong.TabIndex = 7;
             AppTheme.ApplySecondaryButton(_btnDong);
             _btnDong.Click += (s, e) => Close();
 
             Controls.AddRange(new Control[]
             {
-                lblTitle, lblSub, grpBuoc1, _pnlSmsDemo, grpBuoc2, _lblThongBao, _btnXacNhan, _btnDong
+                lblTitle, lblSub, grpBuoc1, grpBuoc2, _lblThongBao, _btnXacNhan, _btnDong
             });
 
             AcceptButton = _btnXacNhan;
@@ -216,45 +195,35 @@ namespace HotelManagement.Forms
         {
             _lblThongBao.Text = string.Empty;
             string username = _txtTenDangNhap.Text.Trim();
-            string sdt = _txtSdt.Text.Trim();
 
-            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(sdt))
+            if (string.IsNullOrWhiteSpace(username))
             {
                 _lblThongBao.ForeColor = AppTheme.StatusDangerText;
-                _lblThongBao.Text = "Vui lòng nhập tên đăng nhập và số điện thoại đã đăng ký.";
+                _lblThongBao.Text = "Vui lòng nhập tên đăng nhập tài khoản khách hàng.";
+                _txtTenDangNhap.Focus();
                 return;
             }
 
             _btnGuiOtp.Enabled = false;
-            _btnGuiOtp.Text = "Đang gửi SMS...";
+            _btnGuiOtp.Text = "Đang gửi Gmail...";
 
             try
             {
                 using var scope = Program.ServiceProvider.CreateScope();
                 var authService = scope.ServiceProvider.GetRequiredService<IAuthService>();
 
-                var (success, message, demoOtp) = await authService.GuiOtpQuenMatKhauKhachHangAsync(username, sdt);
+                var (success, message) = await authService.GuiOtpQuenMatKhauKhachHangAsync(username);
                 if (!success)
                 {
                     _lblThongBao.ForeColor = AppTheme.StatusDangerText;
                     _lblThongBao.Text = message;
                     _btnGuiOtp.Enabled = true;
-                    _btnGuiOtp.Text = "Gửi mã OTP SMS";
+                    _btnGuiOtp.Text = "Gửi mã OTP về Gmail";
                     return;
                 }
 
                 _lblThongBao.ForeColor = AppTheme.StatusSuccessText;
                 _lblThongBao.Text = message;
-
-                if (!string.IsNullOrWhiteSpace(demoOtp))
-                {
-                    _pnlSmsDemo.Visible = true;
-                    _lblSmsDemo.Text = $"SMS mô phỏng tới {sdt}: Mã OTP là {demoOtp} (hiệu lực 5 phút)";
-                }
-                else
-                {
-                    _pnlSmsDemo.Visible = false;
-                }
 
                 _cooldownSeconds = 60;
                 _btnGuiOtp.Text = $"Gửi lại ({_cooldownSeconds}s)";
@@ -266,7 +235,7 @@ namespace HotelManagement.Forms
                 _lblThongBao.ForeColor = AppTheme.StatusDangerText;
                 _lblThongBao.Text = "Lỗi khi gửi OTP: " + ex.Message;
                 _btnGuiOtp.Enabled = true;
-                _btnGuiOtp.Text = "Gửi mã OTP SMS";
+                _btnGuiOtp.Text = "Gửi mã OTP về Gmail";
             }
         }
 
@@ -275,15 +244,14 @@ namespace HotelManagement.Forms
             _lblThongBao.Text = string.Empty;
 
             string username = _txtTenDangNhap.Text.Trim();
-            string sdt = _txtSdt.Text.Trim();
             string otp = _txtMaOtp.Text.Trim();
             string mkMoi = _txtMatKhauMoi.Text;
             string xacNhan = _txtXacNhanMatKhau.Text;
 
-            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(sdt))
+            if (string.IsNullOrWhiteSpace(username))
             {
                 _lblThongBao.ForeColor = AppTheme.StatusDangerText;
-                _lblThongBao.Text = "Vui lòng nhập đầy đủ tên đăng nhập và số điện thoại.";
+                _lblThongBao.Text = "Vui lòng nhập tên đăng nhập.";
                 return;
             }
 
@@ -317,7 +285,7 @@ namespace HotelManagement.Forms
                 using var scope = Program.ServiceProvider.CreateScope();
                 var authService = scope.ServiceProvider.GetRequiredService<IAuthService>();
 
-                var (success, message) = await authService.DatLaiMatKhauBangOtpAsync(username, sdt, otp, mkMoi);
+                var (success, message) = await authService.DatLaiMatKhauBangOtpAsync(username, otp, mkMoi);
                 if (!success)
                 {
                     _lblThongBao.ForeColor = AppTheme.StatusDangerText;

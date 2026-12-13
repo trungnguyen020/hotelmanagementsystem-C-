@@ -86,7 +86,6 @@ internal static class Program
             services.AddScoped<IDatPhongRepository, DatPhongRepository>();
             services.AddScoped<ITaiKhoanRepository, TaiKhoanRepository>();
             services.AddScoped<ILichSuGuiThongBaoRepository, LichSuGuiThongBaoRepository>();
-            services.AddScoped<ISmsService, SmsService>();
             services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<HotelManagement.BLL.Services.ILoaiPhongService,
                         HotelManagement.BLL.Services.LoaiPhongService>();
