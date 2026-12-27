@@ -84,7 +84,7 @@ Dự án cung cấp tệp script khởi tạo CSDL trọn gói **`HotelManagemen
    - Tích chọn phòng muốn đặt.
    - Chọn thêm dịch vụ phát sinh mong muốn kèm số lượng (phân loại rõ ràng: **Nước uống**, **Thức ăn**, **Dịch vụ**).
    - Bấm **"Xác nhận đặt phòng"**: Hệ thống bảo đảm an toàn giao dịch đa luồng (Serializable Isolation Level), tạo booking và tự động gửi email xác nhận đặt phòng kèm thông tin chi tiết.
-4. **Xem lịch sử & Quản lý tài khoản:** Chuyển qua tab **"Lịch sử đặt phòng"** để theo dõi trạng thái các đơn đặt (Đã xác nhận / Đã check-in / Đã check-out) hoặc tab **"Thông tin cá nhân"** để đổi mật khẩu.
+4. **Xem lịch sử, Quên mật khẩu & Quản lý tài khoản:** Chuyển qua tab **"Lịch sử đặt phòng"** để theo dõi trạng thái các đơn đặt (Đã xác nhận / Đã check-in / Đã check-out) hoặc tab **"Thông tin cá nhân"** để đổi mật khẩu. Nếu quên mật khẩu, tại màn hình Đăng nhập bấm **"Quên mật khẩu? (Khách hàng nhận OTP qua Gmail)"** — hệ thống tự động gửi mã OTP 6 chữ số tới Gmail đã đăng ký của khách hàng (hiệu lực 5 phút, gửi lại sau 60 giây).
 
 ---
 
@@ -94,6 +94,8 @@ Dự án cung cấp tệp script khởi tạo CSDL trọn gói **`HotelManagemen
   - Phân loại danh mục dịch vụ rõ ràng: **Nước uống**, **Thức ăn**, **Dịch vụ**.
   - Khi thanh toán hóa đơn (`FormThanhToan`), hỗ trợ tính năng **Chọn dịch vụ miễn phí**: Thu ngân có thể chọn cụ thể từng dịch vụ được tặng/miễn phí (100%) hoặc chọn tất cả dịch vụ để áp dụng giảm trừ trực tiếp trên tổng hóa đơn.
 - **Giá phòng linh hoạt:** Quản lý đồng thời **Giá theo ngày** và **Giá theo giờ** cho từng Loại phòng.
-- **Giao diện Desktop WinForms Hiện đại:** Chuẩn màu Emerald Green & Cream White, bảng điều khiển tìm kiếm với cơ chế Debounce 300ms, xuất dữ liệu ra file Excel định dạng chuẩn chỉ với 1 click.
-- **Bảo vệ tài khoản & Quản trị nhanh:** Cơ chế chống dò mật khẩu khóa tài khoản sau 10 lần nhập sai (miễn trừ admin). Hỗ trợ nút Đặt lại mật khẩu nhanh và Khóa / Mở khóa tài khoản ngay trên danh sách.
+- **Tự động tạo tài khoản khách hàng:** Khi Admin/Lễ tân thêm mới khách hàng trong mục Quản lý khách hàng, hệ thống tự động tạo tài khoản đăng nhập tương ứng cho khách.
+- **Chatbot AI Gemini:** Tư vấn đầy đủ thông tin về phòng (bao gồm cả giá theo ngày & giá theo giờ), danh mục dịch vụ và hướng dẫn tra cứu đặt phòng.
+- **Giao diện Desktop WinForms Hiện đại:** Chuẩn màu **Warm Bronze & Elegant Neutral** (`#8C6239` / `#F7F4EF`), bảng điều khiển tìm kiếm với cơ chế Debounce 300ms, xuất dữ liệu ra file Excel định dạng chuẩn chỉ với 1 click.
+- **Bảo vệ tài khoản & Quản trị nhanh:** Cơ chế chống dò mật khẩu tự động khóa tài khoản nhân sự sau 10 lần nhập sai (miễn trừ tài khoản **Admin** và **Khách hàng**). Hỗ trợ nút Đặt lại mật khẩu nhanh và Khóa / Mở khóa tài khoản ngay trên danh sách.
 - **Xử lý bất đồng bộ:** Toàn bộ tác vụ nặng (Báo cáo, Hóa đơn PDF, Email SMTP, AI Gemini) đều chạy trên background thread (`Task.Run` / `IProgress<T>` / `CancellationToken`), không gây đơ hoặc giật lag giao diện.

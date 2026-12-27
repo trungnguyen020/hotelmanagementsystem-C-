@@ -58,7 +58,25 @@ CREATE TABLE dbo.NhanSu (
 );
 GO
 
--- 3. BẢNG TAIKHOAN
+-- 3. BẢNG KHACHHANG (tạo trước TaiKhoan vì TaiKhoan tham chiếu FK id_khachhang)
+CREATE TABLE dbo.KhachHang (
+    id_khachhang    INT IDENTITY(1,1) NOT NULL,
+    ten             NVARCHAR(100) NOT NULL,
+    sdt             VARCHAR(15) NOT NULL,
+    cccd            VARCHAR(12) NOT NULL,
+    gioitinh        NVARCHAR(10) NULL,
+    ngaysinh        DATE NULL,
+    email           VARCHAR(100) NOT NULL,
+    created_at      DATETIME2 NOT NULL CONSTRAINT DF_KhachHang_CreatedAt DEFAULT (sysdatetime()),
+    updated_at      DATETIME2 NULL,
+    CONSTRAINT PK_KhachHang PRIMARY KEY (id_khachhang),
+    CONSTRAINT UQ_KhachHang_CCCD UNIQUE (cccd),
+    CONSTRAINT CK_KhachHang_CCCD CHECK (LEN(cccd) = 12 AND cccd NOT LIKE '%[^0-9]%'),
+    CONSTRAINT CK_KhachHang_GioiTinh CHECK (gioitinh IS NULL OR gioitinh IN (N'Nam', N'Nữ', N'Khác'))
+);
+GO
+
+-- 4. BẢNG TAIKHOAN
 CREATE TABLE dbo.TaiKhoan (
     id_taikhoan         INT IDENTITY(1,1) NOT NULL,
     ten_dangnhap        VARCHAR(50) NOT NULL,
@@ -85,24 +103,6 @@ GO
 
 CREATE UNIQUE NONCLUSTERED INDEX UQ_TaiKhoan_NhanSu ON dbo.TaiKhoan(id_nhansu) WHERE id_nhansu IS NOT NULL;
 CREATE UNIQUE NONCLUSTERED INDEX UQ_TaiKhoan_KhachHang ON dbo.TaiKhoan(id_khachhang) WHERE id_khachhang IS NOT NULL;
-GO
-
--- 4. BẢNG KHACHHANG
-CREATE TABLE dbo.KhachHang (
-    id_khachhang    INT IDENTITY(1,1) NOT NULL,
-    ten             NVARCHAR(100) NOT NULL,
-    sdt             VARCHAR(15) NOT NULL,
-    cccd            VARCHAR(12) NOT NULL,
-    gioitinh        NVARCHAR(10) NULL,
-    ngaysinh        DATE NULL,
-    email           VARCHAR(100) NOT NULL,
-    created_at      DATETIME2 NOT NULL CONSTRAINT DF_KhachHang_CreatedAt DEFAULT (sysdatetime()),
-    updated_at      DATETIME2 NULL,
-    CONSTRAINT PK_KhachHang PRIMARY KEY (id_khachhang),
-    CONSTRAINT UQ_KhachHang_CCCD UNIQUE (cccd),
-    CONSTRAINT CK_KhachHang_CCCD CHECK (LEN(cccd) = 12 AND cccd NOT LIKE '%[^0-9]%'),
-    CONSTRAINT CK_KhachHang_GioiTinh CHECK (gioitinh IS NULL OR gioitinh IN (N'Nam', N'Nữ', N'Khác'))
-);
 GO
 
 -- 5. BẢNG LOAIPHONG
@@ -290,22 +290,29 @@ INSERT INTO dbo.NhanSu (hoten, ngaysinh, cccd, sdt) VALUES
     (N'Lê Thị Thu Ngân', '2000-01-15', '079099009876', '0988776655');
 GO
 
--- 3. Tài khoản đăng nhập (Mật khẩu: Admin: admin123, Lễ tân: letan123, Khách hàng: khach123)
-INSERT INTO dbo.TaiKhoan (ten_dangnhap, matkhau_hash, id_nhansu, id_khachhang, id_vaitro, trangthai, solan_saimatkhau) VALUES
-    ('admin',        '$2a$11$FEwLOM5vc8p2YlVdh1JzpuD/F5Ab4yfvdoFRUeQqsI78jPGPmvXHS', 1,    NULL, 1, N'Hoạt động', 0),
-    ('letan1',       '$2a$11$8pXNPeK3P8mu5XRIEBF1lukK4qj1mCizlbq3GnVdTnnrq4CLSJMuG', 2,    NULL, 2, N'Hoạt động', 0),
-    ('receptionist', '$2a$11$8pXNPeK3P8mu5XRIEBF1lukK4qj1mCizlbq3GnVdTnnrq4CLSJMuG', 3,    NULL, 2, N'Hoạt động', 0),
-    ('trungnguyen',  '$2a$11$8pXNPeK3P8mu5XRIEBF1lukK4qj1mCizlbq3GnVdTnnrq4CLSJMuG', NULL, 3,    3, N'Hoạt động', 0);
+-- 3. Khách hàng mẫu (chèn trước TaiKhoan vì TaiKhoan tham chiếu id_khachhang = 3)
+INSERT INTO dbo.KhachHang (ten, sdt, cccd, gioitinh, ngaysinh, email) VALUES
+    (N'Lê Văn Khách',     '0987654321', '079095009999', N'Nam', '1995-03-15', 'khachmau@gmail.com'),
+    (N'Trần Thị Mai',     '0912345678', '079096008888', N'Nữ',  '1997-07-22', 'maitran@gmail.com'),
+    (N'Nguyễn Đức Trung', '0862198497', '038204025011', N'Nam', '2004-03-31', 'trungfc147123@gmail.com');
 GO
 
--- 4. Loại phòng
+-- 4. Tài khoản đăng nhập (Mật khẩu: Admin: admin123, Lễ tân: letan123, Khách hàng: khach123)
+INSERT INTO dbo.TaiKhoan (ten_dangnhap, matkhau_hash, id_nhansu, id_khachhang, id_vaitro, trangthai, solan_saimatkhau) VALUES
+    ('admin',        '$2a$11$FEwLOM5vc8p2YlVdh1JzpuD/F5Ab4yfvdoFRUeQqsI78jPGPmvXHS', 1,    NULL, 1, N'Hoạt động', 0),
+    ('letan1',       '$2a$11$/qbNT/ZlcDIhQCmdIu/jY.pPHncqsPRBdDAEI0gEFBYnXOQaf1bM6', 2,    NULL, 2, N'Hoạt động', 0),
+    ('receptionist', '$2a$11$/qbNT/ZlcDIhQCmdIu/jY.pPHncqsPRBdDAEI0gEFBYnXOQaf1bM6', 3,    NULL, 2, N'Hoạt động', 0),
+    ('trungnguyen',  '$2a$11$mvdejGXL9XlNpxXnb9FxJ.GlhMbBp5CUmlg74M2NNGKij7/A.uSBa', NULL, 3,    3, N'Hoạt động', 0);
+GO
+
+-- 5. Loại phòng
 INSERT INTO dbo.LoaiPhong (ten, mucgia, giatheogio, succhua, mota) VALUES
     (N'Phòng Standard',  500000, 125000, 2, N'Phòng tiêu chuẩn 1 giường đôi, đầy đủ tiện nghi, view thành phố.'),
     (N'Phòng Deluxe',    800000, 200000, 2, N'Phòng cao cấp 1 giường King, view biển thoáng mát, kèm minibar miễn phí.'),
     (N'Phòng Suite',    1500000, 375000, 4, N'Căn hộ cao cấp 2 phòng ngủ, phòng khách riêng, ban công ngắm hoàng hôn.');
 GO
 
--- 5. Danh sách phòng
+-- 6. Danh sách phòng
 INSERT INTO dbo.Phong (sophong, id_loaiphong, trangthai) VALUES
     ('101', 1, N'Trống'),
     ('102', 1, N'Trống'),
@@ -318,20 +325,13 @@ INSERT INTO dbo.Phong (sophong, id_loaiphong, trangthai) VALUES
     ('303', 3, N'Bảo trì');
 GO
 
--- 6. Dịch vụ
+-- 7. Dịch vụ
 INSERT INTO dbo.DichVu (ten_dichvu, loai_dichvu, mucgia) VALUES
     (N'Minibar nước ngọt / snack', N'Nước uống', 50000),
     (N'Giặt ủi quần áo lấy liền',   N'Dịch vụ',   30000),
     (N'Đưa đón sân bay 4 chỗ',     N'Dịch vụ',  200000),
     (N'Buffet ăn sáng cao cấp',    N'Thức ăn',   120000),
     (N'Dịch vụ Spa & Massage',     N'Dịch vụ',  300000);
-GO
-
--- 7. Khách hàng mẫu
-INSERT INTO dbo.KhachHang (ten, sdt, cccd, gioitinh, ngaysinh, email) VALUES
-    (N'Lê Văn Khách',     '0987654321', '079095009999', N'Nam', '1995-03-15', 'khachmau@gmail.com'),
-    (N'Trần Thị Mai',     '0912345678', '079096008888', N'Nữ',  '1997-07-22', 'maitran@gmail.com'),
-    (N'Nguyễn Đức Trung', '0862198497', '038204025011', N'Nam', '2004-03-31', 'trungfc147123@gmail.com');
 GO
 
 -- 8. Booking mẫu và Hóa đơn mẫu
