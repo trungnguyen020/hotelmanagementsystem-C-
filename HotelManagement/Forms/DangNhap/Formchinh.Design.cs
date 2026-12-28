@@ -477,7 +477,7 @@ namespace HotelManagement
             _pnlSidebar.Controls.Add(_pnlSidebarHeader);
             _pnlSidebar.Controls.Add(pnlSidebarBorder);
 
-            // ================= 3. Vùng nội dung: ảnh nền phủ kín + thẻ truy cập nhanh =================
+            // ================= 3. Vùng nội dung: ảnh nền phủ kín =================
             // Panel chỉ chiếm phần còn lại sau MenuStrip/TopBar/Sidebar/StatusStrip
             // nên ảnh nền không thể tràn lên các vùng đó.
             _pnlMainContainer = new BackgroundPanel
@@ -485,77 +485,6 @@ namespace HotelManagement
                 Dock = DockStyle.Fill,
                 BackColor = AppTheme.Background
             };
-
-            var pnlWelcomeCard = new Panel
-            {
-                Size = new Size(680, 230),
-                BackColor = AppTheme.Surface,
-                Padding = new Padding(28, 22, 28, 22)
-            };
-            AppTheme.ApplyCardPanel(pnlWelcomeCard);
-
-            var pnlWelcomeAccent = new Panel
-            {
-                Dock = DockStyle.Top,
-                Height = 4,
-                BackColor = AppTheme.Primary
-            };
-
-            var lblWelcomeTitle = new Label
-            {
-                Text = $"Xin chào, {tenNguoiDung}",
-                Font = AppTheme.FontDisplay,
-                ForeColor = AppTheme.Primary,
-                Location = new Point(28, 24),
-                AutoSize = true
-            };
-
-            var lblWelcomeSub = new Label
-            {
-                Text = "Truy cập nhanh các nghiệp vụ chính tại quầy lễ tân:",
-                Font = AppTheme.FontBody,
-                ForeColor = AppTheme.TextSecondary,
-                Location = new Point(30, 62),
-                AutoSize = true
-            };
-
-            Button TaoNutNhanh(string text, int x, ToolStripMenuItem target, bool primary = false)
-            {
-                var b = new Button
-                {
-                    Text = text,
-                    Size = new Size(146, 86),
-                    Location = new Point(x, 106),
-                    Cursor = Cursors.Hand
-                };
-                if (primary) AppTheme.ApplyPrimaryButton(b);
-                else AppTheme.ApplySecondaryButton(b);
-                b.Font = AppTheme.FontBodyBold;
-                b.Click += (_, _) => target.PerformClick();
-                return b;
-            }
-
-            pnlWelcomeCard.Controls.AddRange(new Control[]
-            {
-                pnlWelcomeAccent,
-                lblWelcomeTitle,
-                lblWelcomeSub,
-                TaoNutNhanh("🏨\nSơ đồ phòng", 28, mnuSoDoPhongTop, primary: true),
-                TaoNutNhanh("📅\nĐặt phòng mới", 188, mnuDatPhong),
-                TaoNutNhanh("🔑\nCheck-in", 348, mnuCheckIn),
-                TaoNutNhanh("💳\nThanh toán", 508, mnuThanhToan)
-            });
-
-            _pnlMainContainer.Controls.Add(pnlWelcomeCard);
-            void CanGiuaWelcomeCard()
-            {
-                pnlWelcomeCard.Location = new Point(
-                    Math.Max(20, (_pnlMainContainer.ClientSize.Width - pnlWelcomeCard.Width) / 2),
-                    Math.Max(20, (_pnlMainContainer.ClientSize.Height - pnlWelcomeCard.Height) / 2)
-                );
-            }
-            _pnlMainContainer.Resize += (_, _) => CanGiuaWelcomeCard();
-            CanGiuaWelcomeCard();
 
             // ================= 4. Bottom StatusStrip =================
             _statusStrip = new StatusStrip
