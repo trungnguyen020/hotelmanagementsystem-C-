@@ -318,12 +318,13 @@ namespace HotelManagement
             _pnlTopBar.Resize += (s, e) => CanChinhTopBar();
             CanChinhTopBar();
 
-            // ================= 2b. Sidebar điều hướng =================
+            // ================= 2b. Sidebar điều hướng (tạm ẩn) =================
             _pnlSidebar = new Panel
             {
                 Dock = DockStyle.Left,
                 Width = 246,
-                BackColor = AppTheme.Surface
+                BackColor = AppTheme.Surface,
+                Visible = false
             };
 
             _pnlSidebarHeader = new Panel
