@@ -198,11 +198,17 @@ namespace HotelManagement.Forms
                 return;
             }
 
+            if (!_taiKhoanDangNhap.IdNhansu.HasValue || _taiKhoanDangNhap.IdNhansu.Value <= 0)
+            {
+                MessageBox.Show("Tài khoản hiện tại không gắn hồ sơ nhân sự nên không thể tạo đặt phòng.", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             var dsIdPhong = _dsPhongChon.Select(p => p.IdPhong).ToList();
 
             var (success, msg, maBooking) = await _datPhongService.DatPhongAsync(
                 _khachHangDuocChon.IdKhachHang,
-                _taiKhoanDangNhap.IdNhansu ?? 0,
+                _taiKhoanDangNhap.IdNhansu.Value,
                 ngayNhan,
                 ngayTra,
                 (int)_numSoKhach.Value,

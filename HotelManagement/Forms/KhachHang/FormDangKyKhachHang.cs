@@ -50,12 +50,30 @@ namespace HotelManagement.Forms
                 return;
             }
 
+            // SĐT bắt đầu bằng 0, 10–11 chữ số
+            if (!Regex.IsMatch(sdt, @"^0\d{9,10}$"))
+            {
+                lblThongBao.ForeColor = AppTheme.StatusDangerText;
+                lblThongBao.Text = "Số điện thoại phải bắt đầu bằng số 0 và gồm 10 hoặc 11 chữ số.";
+                txtSdt.Focus();
+                return;
+            }
+
             // Email
             if (!Regex.IsMatch(email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
             {
                 lblThongBao.ForeColor = AppTheme.StatusDangerText;
                 lblThongBao.Text = "Định dạng email không đúng (ví dụ: email@domain.com).";
                 txtEmail.Focus();
+                return;
+            }
+
+            // Tên đăng nhập 3–50 ký tự, không chứa khoảng trắng
+            if (tenDangNhap.Length < 3 || tenDangNhap.Length > 50 || tenDangNhap.Any(char.IsWhiteSpace))
+            {
+                lblThongBao.ForeColor = AppTheme.StatusDangerText;
+                lblThongBao.Text = "Tên đăng nhập phải từ 3–50 ký tự và không chứa khoảng trắng.";
+                txtTenDangNhap.Focus();
                 return;
             }
 

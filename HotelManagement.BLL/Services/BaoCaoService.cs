@@ -168,8 +168,9 @@ namespace HotelManagement.BLL.Services
 
                 if (!phongsThuocLoai.Any()) continue;
 
+                DateOnly endExclusive = endDateOnly.AddDays(1);
                 DateOnly nhan = dp.NgaynhanDukien > startDateOnly ? dp.NgaynhanDukien : startDateOnly;
-                DateOnly tra = dp.NgaytraDukien < endDateOnly ? dp.NgaytraDukien : endDateOnly;
+                DateOnly tra = dp.NgaytraDukien < endExclusive ? dp.NgaytraDukien : endExclusive;
                 int soDemGiao = Math.Max(0, tra.DayNumber - nhan.DayNumber);
 
                 tongDemDaPhucVu += soDemGiao * phongsThuocLoai.Count;

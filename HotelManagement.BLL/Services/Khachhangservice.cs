@@ -68,8 +68,8 @@ namespace HotelManagement.BLL.Services
                 tenDangNhap = string.IsNullOrWhiteSpace(dto.TenDangNhapMoi) ? dto.Sdt.Trim() : dto.TenDangNhapMoi.Trim();
                 matKhau = string.IsNullOrWhiteSpace(dto.MatKhauMoi) ? "123456" : dto.MatKhauMoi;
 
-                if (tenDangNhap.Length < 3 || tenDangNhap.Contains(' '))
-                    return (false, "Tên đăng nhập phải có ít nhất 3 ký tự và không chứa khoảng trắng.");
+                if (tenDangNhap.Length < 3 || tenDangNhap.Length > 50 || tenDangNhap.Any(char.IsWhiteSpace))
+                    return (false, "Tên đăng nhập phải từ 3–50 ký tự và không chứa khoảng trắng.");
 
                 if (matKhau.Length < 6)
                     return (false, "Mật khẩu phải có ít nhất 6 ký tự.");
@@ -168,16 +168,34 @@ namespace HotelManagement.BLL.Services
             if (dsDatPhong.Any())
                 return (false, "Không thể xóa: khách hàng còn đơn đặt phòng. Hãy xóa đơn đặt phòng trước.");
 
-            // Xóa tài khoản liên kết nếu có trước khi xóa khách hàng
-            var dsTaiKhoan = await _unitOfWork.TaiKhoanRepository.FindAsync(t => t.IdKhachhang == id);
-            foreach (var tk in dsTaiKhoan)
+            try
             {
-                _unitOfWork.TaiKhoanRepository.Remove(tk);
-            }
+                await _unitOfWork.BeginTransactionAsync();
 
-            _unitOfWork.KhachHangRepository.Remove(entity);
-            await _unitOfWork.SaveChangesAsync();
-            return (true, "Xóa khách hàng thành công.");
+                // Xóa nhật ký hoạt động và tài khoản liên kết trước để tránh lỗi khóa ngoại FK_NhatKyHoatDong_TaiKhoan
+                var dsTaiKhoan = await _unitOfWork.TaiKhoanRepository.FindAsync(t => t.IdKhachhang == id);
+                foreach (var tk in dsTaiKhoan)
+                {
+                    var dsNhatKy = await _unitOfWork.NhatKyHoatDongRepository.FindAsync(nk => nk.IdTaikhoan == tk.IdTaikhoan);
+                    foreach (var nk in dsNhatKy)
+                    {
+                        _unitOfWork.NhatKyHoatDongRepository.Remove(nk);
+                    }
+                    _unitOfWork.TaiKhoanRepository.Remove(tk);
+                }
+
+                await _unitOfWork.SaveChangesAsync();
+
+                _unitOfWork.KhachHangRepository.Remove(entity);
+                await _unitOfWork.SaveChangesAsync();
+                await _unitOfWork.CommitTransactionAsync();
+                return (true, "Xóa khách hàng thành công.");
+            }
+            catch (Exception ex)
+            {
+                await _unitOfWork.RollbackTransactionAsync();
+                return (false, "Lỗi khi xóa khách hàng: " + ex.Message);
+            }
         }
 
         private async Task<(bool IsValid, string Message)> ValidateAsync(KhachHangDto dto, bool isAdd)
@@ -215,11 +233,21 @@ namespace HotelManagement.BLL.Services
             if (trungCccd)
                 return (false, "CCCD đã tồn tại, vui lòng kiểm tra lại.");
 
+            bool trungEmail = all.Any(kh =>
+                kh.Email.Trim().Equals(dto.Email.Trim(), StringComparison.OrdinalIgnoreCase)
+                && (isAdd || kh.IdKhachhang != dto.IdKhachHang));
+
+            if (trungEmail)
+                return (false, "Email đã tồn tại, vui lòng kiểm tra lại.");
+
             return (true, string.Empty);
         }
 
         public async Task<(bool Success, string Message)> ResetMatKhauKhachHangAsync(int idKhachHang, string matKhauMoi = "123456")
         {
+            if (string.IsNullOrWhiteSpace(matKhauMoi) || matKhauMoi.Length < 6)
+                return (false, "Mật khẩu mới phải có ít nhất 6 ký tự.");
+
             var dsTaiKhoan = await _unitOfWork.TaiKhoanRepository.FindAsync(t => t.IdKhachhang == idKhachHang);
             var taiKhoan = dsTaiKhoan.FirstOrDefault();
             if (taiKhoan == null)
@@ -235,27 +263,9 @@ namespace HotelManagement.BLL.Services
             return (true, $"Đặt lại mật khẩu thành công! Mật khẩu mới là '{matKhauMoi}', tài khoản đã được mở khóa.");
         }
 
-        public async Task<(bool Success, string Message)> ChuyenTrangThaiTaiKhoanAsync(int idKhachHang)
+        public Task<(bool Success, string Message)> ChuyenTrangThaiTaiKhoanAsync(int idKhachHang)
         {
-            var dsTaiKhoan = await _unitOfWork.TaiKhoanRepository.FindAsync(t => t.IdKhachhang == idKhachHang);
-            var taiKhoan = dsTaiKhoan.FirstOrDefault();
-            if (taiKhoan == null)
-                return (false, "Khách hàng này chưa có tài khoản hệ thống.");
-
-            if (taiKhoan.Trangthai == "Khóa")
-            {
-                taiKhoan.Trangthai = "Hoạt động";
-                taiKhoan.SolanSaimatkhau = 0;
-            }
-            else
-            {
-                taiKhoan.Trangthai = "Khóa";
-            }
-
-            _unitOfWork.TaiKhoanRepository.Update(taiKhoan);
-            await _unitOfWork.SaveChangesAsync();
-
-            return (true, $"Đã cập nhật trạng thái tài khoản sang '{taiKhoan.Trangthai}'.");
+            return Task.FromResult((false, "Tài khoản khách hàng được miễn trừ khóa theo quy định hệ thống."));
         }
 
         public async Task<(bool Success, string Message, KhachHangDto? UpdatedDto)> CapNhatThongTinCaNhanAsync(
@@ -268,8 +278,8 @@ namespace HotelManagement.BLL.Services
                 return (false, "Số điện thoại không được để trống.", null);
 
             string sdtChuan = sdt.Trim();
-            if (!Regex.IsMatch(sdtChuan, @"^(0|\+84)\d{9,10}$|^\d{10}$"))
-                return (false, "Số điện thoại không đúng định dạng.", null);
+            if (!Regex.IsMatch(sdtChuan, @"^(0|\+84)\d{9,10}$"))
+                return (false, "Số điện thoại phải bắt đầu bằng 0 hoặc +84 và gồm 10–11 chữ số.", null);
 
             if (string.IsNullOrWhiteSpace(email))
                 return (false, "Địa chỉ email không được để trống.", null);

@@ -226,7 +226,7 @@ namespace HotelManagement.Forms
                 _lblTienDichVuVal.Text = $"{dto.TienDichVu:N0} đ";
 
                 _numGiamGia.Maximum = dto.TienPhong + dto.TienDichVu;
-                _numGiamGia.Value = dto.GiamGia;
+                _numGiamGia.Value = Math.Clamp(dto.GiamGia, _numGiamGia.Minimum, _numGiamGia.Maximum);
 
                 _lblNoiDungChuyenKhoanVal.Text = dto.MaBooking;
 

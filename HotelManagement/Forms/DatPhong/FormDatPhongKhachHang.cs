@@ -340,13 +340,11 @@ namespace HotelManagement.Forms
                 bool isChecked = Convert.ToBoolean(row.Cells["Chon"].Value);
                 if (isChecked && row.Tag is DichVuDto dv)
                 {
-                    int sl = 1;
                     if (int.TryParse(row.Cells["SoLuong"].Value?.ToString(), out int parsedSl) && parsedSl > 0)
                     {
-                        sl = parsedSl;
+                        soDichVuDaChon++;
+                        tongTienDichVu += (dv.MucGia * parsedSl);
                     }
-                    soDichVuDaChon++;
-                    tongTienDichVu += (dv.MucGia * sl);
                 }
             }
 
@@ -392,12 +390,14 @@ namespace HotelManagement.Forms
                 bool isChecked = Convert.ToBoolean(row.Cells["Chon"].Value);
                 if (isChecked && row.Tag is DichVuDto dv)
                 {
-                    int sl = 1;
-                    if (int.TryParse(row.Cells["SoLuong"].Value?.ToString(), out int parsedSl) && parsedSl > 0)
+                    if (!int.TryParse(row.Cells["SoLuong"].Value?.ToString(), out int parsedSl) || parsedSl <= 0)
                     {
-                        sl = parsedSl;
+                        lblThongBao.ForeColor = AppTheme.StatusDangerText;
+                        lblThongBao.Text = $"Số lượng của dịch vụ '{dv.TenDichVu}' phải là số nguyên lớn hơn 0.";
+                        MessageBox.Show(lblThongBao.Text, "Số lượng không hợp lệ", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
                     }
-                    dsDichVuChon.Add((dv.IdDichVu, sl));
+                    dsDichVuChon.Add((dv.IdDichVu, parsedSl));
                 }
             }
 
@@ -472,7 +472,7 @@ namespace HotelManagement.Forms
                             var lichSu = new LichSuGuiThongBao
                             {
                                 IdDatphong = dp?.IdDatphong,
-                                LoaiThongbao = "Xác nhận đặt phòng",
+                                LoaiThongbao = "XacNhanBooking",
                                 NguoiNhan = emailResult.NguoiNhan ?? (_khachHang?.Email ?? string.Empty),
                                 TieuDe = emailResult.TieuDe ?? "Xác nhận đặt phòng khách sạn",
                                 TrangThai = emailResult.ThanhCong ? "Thành công" : "Thất bại",

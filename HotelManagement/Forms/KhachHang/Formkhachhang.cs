@@ -50,11 +50,11 @@ namespace HotelManagement.Forms
             _btnDatPhong.Click += (_, _) => MoDatPhongChoKhachHang();
 
             _btnDatLaiMk.Click += async (_, _) => await DatLaiMatKhauAsync();
-            _btnKhoaMoKhoa.Click += async (_, _) => await ChuyenTrangThaiTaiKhoanAsync();
+            _btnKhoaMoKhoa.Visible = false;
+            _mnuKhoaMoKhoa.Visible = false;
 
             _mnuDatPhong.Click += (_, _) => MoDatPhongChoKhachHang();
             _mnuDatLaiMk.Click += async (_, _) => await DatLaiMatKhauAsync();
-            _mnuKhoaMoKhoa.Click += async (_, _) => await ChuyenTrangThaiTaiKhoanAsync();
 
             _dgv.CellContentClick += Dgv_CellContentClick;
             _dgv.SelectionChanged += Dgv_SelectionChanged;
@@ -112,16 +112,17 @@ namespace HotelManagement.Forms
 
             if (!string.IsNullOrEmpty(dto.TenTaiKhoan))
             {
-                _lblTaiKhoanInfo.Text = $"Tài khoản: {dto.TenTaiKhoan} ({dto.TrangThaiTaiKhoan ?? "Hoạt động"}) | Số lần sai MK: {dto.SoLanSaiMatKhau}/10 lần";
+                _lblTaiKhoanInfo.Text = $"Tài khoản: {dto.TenTaiKhoan} (Hoạt động — miễn trừ khóa)";
                 _btnDatLaiMk.Visible = true;
-                _btnKhoaMoKhoa.Visible = true;
-                _btnKhoaMoKhoa.Text = dto.TrangThaiTaiKhoan == "Khóa" ? "🔓 Mở khóa tài khoản" : "🔒 Khóa tài khoản";
+                _btnKhoaMoKhoa.Visible = false;
+                _mnuKhoaMoKhoa.Visible = false;
             }
             else
             {
                 _lblTaiKhoanInfo.Text = "Khách hàng này chưa có tài khoản đăng nhập";
                 _btnDatLaiMk.Visible = false;
                 _btnKhoaMoKhoa.Visible = false;
+                _mnuKhoaMoKhoa.Visible = false;
             }
         }
 

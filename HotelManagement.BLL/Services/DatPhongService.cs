@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Security.Cryptography;
 using System.Text;
 using HotelManagement.BLL.DTOs;
 using HotelManagement.DAL.Repositories;
@@ -104,8 +105,8 @@ namespace HotelManagement.BLL.Services
                     return (false, $"Tổng sức chứa của các phòng đã chọn ({tongSucChua} người) không đủ cho {soNguoi} khách.", null);
                 }
 
-                // Sinh mã booking ngẫu nhiên / unique
-                string maBooking = "BK" + DateTime.Now.ToString("yyMMddHHmmss");
+                // Sinh mã booking unique (thêm 2 số ngẫu nhiên tránh trùng khi 2 phiên đặt cùng giây)
+                string maBooking = TaoMaBooking();
 
                 var datPhong = new HotelManagement.Models.Entities.DatPhong
                 {
@@ -239,8 +240,8 @@ namespace HotelManagement.BLL.Services
                     return (false, $"Tổng sức chứa các phòng đã chọn ({tongSucChua} người) không đủ cho {soNguoi} khách.", null);
                 }
 
-                // Sinh mã booking theo đúng chuẩn đã có ở Epic 3
-                string maBooking = "BK" + DateTime.Now.ToString("yyMMddHHmmss");
+                // Sinh mã booking unique (thêm 2 số ngẫu nhiên tránh trùng khi 2 phiên đặt cùng giây)
+                string maBooking = TaoMaBooking();
 
                 var datPhong = new HotelManagement.Models.Entities.DatPhong
                 {
@@ -714,7 +715,7 @@ namespace HotelManagement.BLL.Services
             {
                 int soDem = Math.Max(1, dp.NgaytraDukien.DayNumber - dp.NgaynhanDukien.DayNumber);
                 decimal tienPhong = dp.ChiTietDatPhongs.Sum(ct => ct.Dongia) * soDem;
-                decimal tienDichVu = dp.ChiTietDichVus.Sum(dv => dv.Dongia);
+                decimal tienDichVu = dp.ChiTietDichVus.Sum(dv => dv.Soluong * dv.Dongia);
                 decimal tongTien = dp.HoaDon?.Tonggia ?? (tienPhong + tienDichVu);
 
                 string dsPhong = dp.ChiTietDatPhongs.Any()
@@ -733,10 +734,13 @@ namespace HotelManagement.BLL.Services
                     DanhSachPhong = dsPhong,
                     TrangThaiBooking = dp.Trangthai,
                     CoHoaDon = dp.HoaDon != null,
-                    TrangThaiThanhToan = dp.HoaDon?.TrangthaiThanhtoan ?? (dp.Trangthai == "Đã check-out" ? "Đã thanh toán" : "Chưa thanh toán"),
+                    TrangThaiThanhToan = dp.HoaDon?.TrangthaiThanhtoan ?? "Chưa thanh toán",
                     TongTien = tongTien
                 };
             }).ToList();
         }
+
+        private static string TaoMaBooking()
+            => $"BK{DateTime.Now:yyMMddHHmmss}{RandomNumberGenerator.GetInt32(10, 100)}";
     }
 }

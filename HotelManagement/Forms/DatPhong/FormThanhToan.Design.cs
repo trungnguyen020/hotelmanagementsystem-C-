@@ -377,7 +377,7 @@ namespace HotelManagement.Forms
             // Gợi ý tiền nhanh
             var btnDuaDu = new Button { Text = "Đưa đủ", Location = new Point(395, 17), Width = 80, Height = 30 };
             AppTheme.ApplySecondaryButton(btnDuaDu);
-            btnDuaDu.Click += (_, _) => { _numTienKhachDua.Value = _tongTienSauGiamGia; };
+            btnDuaDu.Click += (_, _) => { _numTienKhachDua.Value = Math.Min(_tongTienSauGiamGia, _numTienKhachDua.Maximum); };
 
             var btn500k = new Button { Text = "500k", Location = new Point(480, 17), Width = 65, Height = 30 };
             AppTheme.ApplySecondaryButton(btn500k);

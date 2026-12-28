@@ -1,4 +1,4 @@
-﻿using HotelManagement.BLL.DTOs;
+using HotelManagement.BLL.DTOs;
 using HotelManagement.DAL;
 using HotelManagement.DAL.Repositories;
 using HotelManagement.Models.Entities;
@@ -74,6 +74,9 @@ namespace HotelManagement.BLL.Services
             if (entity is null)
                 throw new InvalidOperationException("Không tìm thấy phòng cần cập nhật.");
 
+            if (entity.Trangthai == "Đang ở" && dto.TrangThai != "Đang ở")
+                throw new InvalidOperationException("Không thể đổi trạng thái phòng đang có khách lưu trú ('Đang ở'). Vui lòng thực hiện check-out trước.");
+
             entity.Sophong = dto.SoPhong.Trim();
             entity.IdLoaiphong = dto.IdLoaiPhong;
             entity.Trangthai = dto.TrangThai;
@@ -112,6 +115,9 @@ namespace HotelManagement.BLL.Services
             var entity = await _unitOfWork.PhongRepository.GetByIdAsync(id);
             if (entity is null)
                 throw new InvalidOperationException("Không tìm thấy phòng.");
+
+            if (entity.Trangthai == "Đang ở" && trangThaiMoi != "Đang ở")
+                throw new InvalidOperationException("Không thể đổi trạng thái phòng đang có khách lưu trú ('Đang ở'). Vui lòng thực hiện check-out trước.");
 
             entity.Trangthai = trangThaiMoi;
             _unitOfWork.PhongRepository.Update(entity);

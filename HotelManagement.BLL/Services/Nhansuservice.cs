@@ -183,8 +183,9 @@ namespace HotelManagement.BLL.Services
             if (entity is null)
                 return (false, "Không tìm thấy nhân sự cần xóa.");
 
-            // Chặn xóa nếu nhân sự có đặt phòng liên quan
-            if (entity.DatPhongs.Any())
+            // Chặn xóa nếu nhân sự có đặt phòng liên quan (truy vấn DB vì GetByIdAsync không Include DatPhongs)
+            var dsDatPhong = await _unitOfWork.DatPhongRepository.FindAsync(dp => dp.IdNhansu == id);
+            if (dsDatPhong.Any())
                 return (false, "Không thể xóa: nhân sự còn đơn đặt phòng liên quan.");
 
             // Chặn xóa nếu nhân sự đang có tài khoản — phải xóa tài khoản trước
@@ -200,6 +201,9 @@ namespace HotelManagement.BLL.Services
 
         public async Task<(bool Success, string Message)> DatLaiMatKhauTaiKhoanAsync(int idNhanSu, string matKhauMoi)
         {
+            if (string.IsNullOrWhiteSpace(matKhauMoi) || matKhauMoi.Length < 6)
+                return (false, "Mật khẩu mới phải có ít nhất 6 ký tự.");
+
             var taiKhoans = await _unitOfWork.TaiKhoanRepository.FindAsync(tk => tk.IdNhansu == idNhanSu);
             var tk = taiKhoans.FirstOrDefault();
             if (tk == null) return (false, "Nhân sự này chưa có tài khoản.");
@@ -252,6 +256,10 @@ namespace HotelManagement.BLL.Services
         {
             if (string.IsNullOrWhiteSpace(dto.TenDangNhap))
                 return (false, "Tên đăng nhập không được để trống khi tạo tài khoản.");
+
+            string user = dto.TenDangNhap.Trim();
+            if (user.Length < 3 || user.Length > 50 || user.Any(char.IsWhiteSpace))
+                return (false, "Tên đăng nhập phải từ 3–50 ký tự và không chứa khoảng trắng.");
 
             if (string.IsNullOrWhiteSpace(dto.MatKhau))
                 return (false, "Mật khẩu không được để trống khi tạo tài khoản.");

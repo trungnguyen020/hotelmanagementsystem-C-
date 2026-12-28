@@ -243,8 +243,14 @@ namespace HotelManagement.BLL.Services
             if (!System.Text.RegularExpressions.Regex.IsMatch(cccd, @"^\d{12}$"))
                 return (false, "CCCD phải gồm đúng 12 chữ số.");
 
+            if (!System.Text.RegularExpressions.Regex.IsMatch(sdt, @"^0\d{9,10}$"))
+                return (false, "Số điện thoại phải bắt đầu bằng số 0 và gồm 10 hoặc 11 chữ số.");
+
             if (!System.Text.RegularExpressions.Regex.IsMatch(email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
                 return (false, "Địa chỉ email không đúng định dạng.");
+
+            if (tenDangNhap.Length < 3 || tenDangNhap.Length > 50 || tenDangNhap.Any(char.IsWhiteSpace))
+                return (false, "Tên đăng nhập phải từ 3–50 ký tự và không chứa khoảng trắng.");
 
             if (matKhau.Length < 6)
                 return (false, "Mật khẩu phải có độ dài tối thiểu 6 ký tự.");
@@ -303,9 +309,18 @@ namespace HotelManagement.BLL.Services
                     // Khớp SĐT -> Liên kết trực tiếp tài khoản mới vào hồ sơ KhachHang cũ
                     idKhachHangMucTieu = khachHangCu.IdKhachhang;
 
-                    // Cập nhật bổ sung Email hoặc Tên nếu hồ sơ cũ chưa có hoặc thay đổi
-                    if (string.IsNullOrWhiteSpace(khachHangCu.Email) || khachHangCu.Email != email)
+                    // Cập nhật bổ sung Email nếu hồ sơ cũ chưa có hoặc thay đổi (có kiểm tra trùng)
+                    if (string.IsNullOrWhiteSpace(khachHangCu.Email) ||
+                        !string.Equals(khachHangCu.Email.Trim(), email, StringComparison.OrdinalIgnoreCase))
                     {
+                        var trungEmailCu = await _uow.KhachHangRepository.FindAsync(
+                            k => k.Email.ToLower() == email.ToLower() && k.IdKhachhang != khachHangCu.IdKhachhang);
+                        if (trungEmailCu.Any())
+                        {
+                            await _uow.RollbackTransactionAsync();
+                            return (false, "Địa chỉ email này đã được sử dụng bởi một khách hàng khác.");
+                        }
+
                         khachHangCu.Email = email;
                         khachHangCu.UpdatedAt = DateTime.Now;
                         _uow.KhachHangRepository.Update(khachHangCu);
@@ -314,6 +329,15 @@ namespace HotelManagement.BLL.Services
                 }
                 else
                 {
+                    // Kiểm tra trùng email với khách hàng đã tồn tại
+                    var trungEmailMoi = await _uow.KhachHangRepository.FindAsync(
+                        k => k.Email.ToLower() == email.ToLower());
+                    if (trungEmailMoi.Any())
+                    {
+                        await _uow.RollbackTransactionAsync();
+                        return (false, "Địa chỉ email này đã được sử dụng bởi một khách hàng khác.");
+                    }
+
                     // CCCD chưa tồn tại -> Tạo mới bản ghi KhachHang
                     var khachHangMoi = new KhachHang
                     {
