@@ -66,7 +66,7 @@ namespace HotelManagement.Forms
                 Size = new Size(476, 112)
             };
 
-            var lblUser = new Label { Text = "Tên đăng nhập (*):", Location = new Point(16, 32), AutoSize = true, Font = AppTheme.FontBody, ForeColor = AppTheme.TextPrimary };
+            var lblUser = new Label { Text = "Tên đăng nhập:", Location = new Point(16, 32), AutoSize = true, Font = AppTheme.FontBody, ForeColor = AppTheme.TextPrimary };
             StyleInput(_txtTenDangNhap, new Point(165, 28), 290, 0);
             if (!string.IsNullOrWhiteSpace(tenDangNhapMacDinh))
                 _txtTenDangNhap.Text = tenDangNhapMacDinh.Trim();
@@ -93,15 +93,15 @@ namespace HotelManagement.Forms
                 Size = new Size(476, 168)
             };
 
-            var lblOtp = new Label { Text = "Mã OTP (6 số) (*):", Location = new Point(16, 30), AutoSize = true, Font = AppTheme.FontBody, ForeColor = AppTheme.TextPrimary };
+            var lblOtp = new Label { Text = "Mã OTP:", Location = new Point(16, 30), AutoSize = true, Font = AppTheme.FontBody, ForeColor = AppTheme.TextPrimary };
             StyleInput(_txtMaOtp, new Point(165, 26), 160, 2);
             _txtMaOtp.MaxLength = 6;
 
-            var lblMkMoi = new Label { Text = "Mật khẩu mới (*):", Location = new Point(16, 68), AutoSize = true, Font = AppTheme.FontBody, ForeColor = AppTheme.TextPrimary };
+            var lblMkMoi = new Label { Text = "Mật khẩu mới:", Location = new Point(16, 68), AutoSize = true, Font = AppTheme.FontBody, ForeColor = AppTheme.TextPrimary };
             StyleInput(_txtMatKhauMoi, new Point(165, 64), 290, 3);
             _txtMatKhauMoi.UseSystemPasswordChar = true;
 
-            var lblXacNhan = new Label { Text = "Xác nhận MK (*):", Location = new Point(16, 106), AutoSize = true, Font = AppTheme.FontBody, ForeColor = AppTheme.TextPrimary };
+            var lblXacNhan = new Label { Text = "Xác nhận mật khẩu:", Location = new Point(16, 106), AutoSize = true, Font = AppTheme.FontBody, ForeColor = AppTheme.TextPrimary };
             StyleInput(_txtXacNhanMatKhau, new Point(165, 102), 290, 4);
             _txtXacNhanMatKhau.UseSystemPasswordChar = true;
 

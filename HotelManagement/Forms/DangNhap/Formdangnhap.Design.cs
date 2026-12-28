@@ -276,7 +276,7 @@ namespace HotelManagement
             // 7. Link Đăng ký tài khoản dành cho Khách hàng (DCKLTTQ-106)
             _lnkDangKy = new LinkLabel
             {
-                Text = "✨ Khách hàng mới? Đăng ký tài khoản tại đây",
+                Text = "Khách hàng mới? Đăng ký tài khoản",
                 Location = new Point(30, 355),
                 Size = new Size(380, 28),
                 Font = AppTheme.FontBodyBold,
@@ -296,7 +296,7 @@ namespace HotelManagement
             // 7b. Link Quên mật khẩu qua Gmail OTP (chỉ dành cho Khách hàng)
             _lnkQuenMatKhau = new LinkLabel
             {
-                Text = "🔑 Quên mật khẩu? (Khách hàng nhận OTP qua Gmail)",
+                Text = "Quên mật khẩu?",
                 Location = new Point(30, 387),
                 Size = new Size(380, 26),
                 Font = AppTheme.FontSmallBold,

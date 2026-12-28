@@ -66,7 +66,7 @@ namespace HotelManagement.Forms
         {
             components = new System.ComponentModel.Container();
 
-            Text = "Thanh toán hóa đơn — Quản lý khách sạn (DCKLTTQ-76)";
+            Text = "Thanh toán hóa đơn — Quản lý khách sạn";
             Size = new Size(880, 850);
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;

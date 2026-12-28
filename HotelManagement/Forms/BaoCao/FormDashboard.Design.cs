@@ -91,7 +91,7 @@ namespace HotelManagement.Forms
 
             _lblSubTitle = new Label
             {
-                Text = "Phân tích trực quan doanh thu, tỷ lệ lấp đầy và hiện trạng phòng (DCKLTTQ-84 - LiveCharts2).",
+                Text = "Phân tích trực quan doanh thu, tỷ lệ lấp đầy và hiện trạng phòng.",
                 Font = AppTheme.FontSmall,
                 ForeColor = AppTheme.TextSecondary,
                 AutoSize = true,
